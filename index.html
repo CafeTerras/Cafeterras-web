@@ -335,7 +335,6 @@
           if (!isDisabled) card.onclick = () => addToCart(key);
           const qty = cart[key]?.qty || 0;
           card.innerHTML = `
-            <img src="${item.img}" alt="${item.name}" loading="lazy" />
             <div class="name">${item.name}</div>
             <div class="desc">${item.desc}</div>
             <div class="price">${item.price.toLocaleString()} تومان</div>
