@@ -8,62 +8,74 @@
     body {
       font-family: sans-serif;
       background: #FFC107; /* Yellow Van Gogh */
-      padding: 16px;
+      padding: 12px;
       margin: 0;
       position: relative;
     }
 
     .logo {
-      width: 150px;
-      margin: 10px auto;
+      width: 140px;
+      margin: 8px auto;
       display: block;
     }
 
     .title {
       text-align: center;
-      font-size: 24px;
+      font-size: 23px;
       font-weight: bold;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       color: #1A237E; /* Dark Blue Van Gogh */
     }
 
     .tabs {
       display: flex;
       justify-content: center;
-      gap: 8px;
-      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
     }
 
     .tab {
       background: #1A237E; /* Dark Blue */
       color: white;
       border: none;
-      border-radius: 8px;
-      padding: 8px 16px;
+      border-radius: 20px;
+      padding: 7px 12px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
+      transition: background 0.2s, color 0.2s;
     }
 
     .tab.active {
-      background: #FFC107; /* Yellow */
+      background: #FFFFFF;
       color: #1A237E;
+      box-shadow: 0 2px 6px rgba(26,35,126,0.15);
     }
 
     .menu {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      justify-items: center;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: stretch;
     }
 
     .card {
-      background: transparent;
-      border-radius: 12px;
-      width: 150px;
-      padding: 12px;
+      box-sizing: border-box;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(26,35,126,0.12);
+      border-radius: 10px;
+      width: 100%;
+      min-width: 0;
+      padding: 10px 8px 9px;
       text-align: center;
       position: relative;
       cursor: pointer;
+      box-shadow: 0 2px 5px rgba(26,35,126,0.08);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .card:active {
+      transform: scale(0.98);
     }
 
     .card.disabled {
@@ -82,21 +94,35 @@
 
     .name {
       font-weight: bold;
-      margin-top: 8px;
+      margin: 1px 0 5px;
+      padding: 0 17px;
+      color: #1A237E;
       font-size: 14px;
+      line-height: 1.5;
     }
 
     .desc {
-      font-size: 12px;
-      color: #555;
-      margin: 4px 0;
+      font-size: 11px;
+      color: #666;
+      line-height: 1.6;
+      margin: 3px 0 6px;
     }
 
     .price {
-      color: green;
+      display: inline-block;
+      color: #176B45;
+      background: rgba(23,107,69,0.09);
+      border-radius: 20px;
       font-weight: bold;
-      margin: 4px 0;
-      font-size: 13px;
+      margin: 2px 0 0;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 340px) {
+      .menu {
+        grid-template-columns: 1fr;
+      }
     }
 
     .quantity {
