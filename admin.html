@@ -299,7 +299,6 @@
       <input id="add-name" placeholder="نام" />
       <input id="add-desc" placeholder="توضیحات" />
       <input id="add-price" placeholder="قیمت (تومان)" type="number" />
-      <input id="add-img" placeholder="آدرس تصویر" />
       <input id="add-position" placeholder="ترتیب" type="number" />
       <select id="add-category">
         <option value="">انتخاب دسته‌بندی</option>
@@ -959,7 +958,7 @@
             updates[`menuItems/${key}/position`] = t.position;
             updates[`menuItems/${key}/status`] = item.status === "Not Available" ? "Not Available" : "Available";
             if (item.desc === undefined) updates[`menuItems/${key}/desc`] = "";
-            if (item.img === undefined) updates[`menuItems/${key}/img`] = "";
+            updates[`menuItems/${key}/img`] = "";
             if (item.ingredients === undefined) updates[`menuItems/${key}/ingredients`] = {};
           } else {
             updates[`menuItems/${key}/status`] = "Archived";
@@ -1013,12 +1012,11 @@
       const name = document.getElementById('add-name').value.trim();
       const desc = document.getElementById('add-desc').value.trim();
       const price = parseInt(document.getElementById('add-price').value);
-      const img = document.getElementById('add-img').value.trim();
       const position = parseInt(document.getElementById('add-position').value);
       const category = document.getElementById('add-category').value;
       const status = document.getElementById('add-status').value;
-      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است؛ تصویر اختیاری است.");
-      const data = { name, desc, price, img, position, category, status, ingredients: {} };
+      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است.");
+      const data = { name, desc, price, img: "", position, category, status, ingredients: {} };
       push(menuRef, data).then(() => {
         closeModal('add-item-modal');
         resetForm();
@@ -1026,7 +1024,7 @@
     };
 
     window.resetForm = () => {
-      ['add-name', 'add-desc', 'add-price', 'add-img', 'add-position', 'add-category', 'add-status'].forEach(id => document.getElementById(id).value = '');
+      ['add-name', 'add-desc', 'add-price', 'add-position', 'add-category', 'add-status'].forEach(id => document.getElementById(id).value = '');
     };
 
     window.saveStock = () => {
@@ -1461,7 +1459,6 @@
                 `;
               });
               div.innerHTML = `
-                <img src="${item.img}" class="item-img" />
                 <strong>${item.name}</strong>
                 <div>${item.desc}</div>
                 <div>${item.price.toLocaleString('fa-IR')} تومان</div>
@@ -1478,7 +1475,6 @@
                   <input id="edit-name-${key}" placeholder="نام" value="${item.name || ''}" />
                   <input id="edit-desc-${key}" placeholder="توضیحات" value="${item.desc || ''}" />
                   <input id="edit-price-${key}" placeholder="قیمت (تومان)" type="number" value="${item.price || ''}" />
-                  <input id="edit-img-${key}" placeholder="آدرس تصویر" value="${item.img || ''}" />
                   <input id="edit-position-${key}" placeholder="ترتیب" type="number" value="${item.position || ''}" />
                   <select id="edit-category-${key}">
                     <option value="hot_coffee" ${item.category === 'hot_coffee' ? 'selected' : ''}>قهوه‌های گرم</option>
@@ -1525,11 +1521,10 @@
       const name = document.getElementById(`edit-name-${key}`).value.trim();
       const desc = document.getElementById(`edit-desc-${key}`).value.trim();
       const price = parseInt(document.getElementById(`edit-price-${key}`).value);
-      const img = document.getElementById(`edit-img-${key}`).value.trim();
       const position = parseInt(document.getElementById(`edit-position-${key}`).value);
       const category = document.getElementById(`edit-category-${key}`).value;
       const status = document.getElementById(`edit-status-${key}`).value;
-      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است؛ تصویر اختیاری است.");
+      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است.");
       const ingredients = {};
       let index = 0;
       while (document.getElementById(`edit-ing-name-${key}-${index}`)) {
@@ -1548,7 +1543,7 @@
           return;
         }
       }
-      const data = { name, desc, price, img, position, category, status, ingredients };
+      const data = { name, desc, price, img: "", position, category, status, ingredients };
       update(ref(db, `menuItems/${key}`), data);
       toggleEdit(key);
     };
