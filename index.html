@@ -288,11 +288,14 @@
   <div class="title">منوی کافه تراس</div>
   <div class="tabs">
     <button class="tab active" onclick="filterMenu('all')">همه</button>
-    <button class="tab" onclick="filterMenu('hot_coffee')">قهوه گرم</button>
-    <button class="tab" onclick="filterMenu('iced_coffee')">قهوه سرد</button>
-    <button class="tab" onclick="filterMenu('food')">غذا و دسر</button>
+    <button class="tab" onclick="filterMenu('hot_coffee')">قهوه‌های گرم</button>
+    <button class="tab" onclick="filterMenu('iced_coffee')">قهوه‌های سرد</button>
     <button class="tab" onclick="filterMenu('hot_drink')">نوشیدنی‌های گرم</button>
-    <button class="tab" onclick="filterMenu('cold_drink')">نوشیدنی‌های سرد</button>
+    <button class="tab" onclick="filterMenu('cold_drink')">نوشیدنی‌های خنک</button>
+    <button class="tab" onclick="filterMenu('drinks')">نوشیدنی</button>
+    <button class="tab" onclick="filterMenu('breakfast')">صبحانه</button>
+    <button class="tab" onclick="filterMenu('food')">غذا و میان‌وعده</button>
+    <button class="tab" onclick="filterMenu('cakes')">کیک و شیرینی</button>
   </div>
   <div class="menu" id="menu"></div>
   <button id="cartBtn">🛒</button>
@@ -309,25 +312,11 @@
   </div>
   <div id="notification"></div>
 
-  <script>
-  (async function () {
-    let initializeApp, getDatabase, ref, onValue, push, update;
-    let firebaseModulesLoaded = false;
-    const fallbackItems = {"offline_1":{"category":"hot_coffee","name":"اسپرسو تک‌شات","price":170000,"position":1,"status":"Available","desc":"اسپرسویی با ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ متعادل، خوش‌عطر و با کرمای مطلوب."},"offline_2":{"category":"hot_coffee","name":"اسپرسو دبل‌شات","price":230000,"position":2,"status":"Available","desc":"دو شات اسپرسو از ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ غلیظ و پرقدرت."},"offline_3":{"category":"hot_coffee","name":"آمریکانو","price":250000,"position":3,"status":"Available","desc":"اسپرسو ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، همراه آب داغ؛ طعمی متعادل و روان."},"offline_4":{"category":"hot_coffee","name":"لاته","price":320000,"position":4,"status":"Available","desc":"اسپرسو ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، با شیر بخارداده‌شده و فوم لطیف."},"offline_5":{"category":"hot_coffee","name":"کاپوچینو","price":300000,"position":5,"status":"Available","desc":"ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر بخارداده‌شده و فوم شیر."},"offline_6":{"category":"hot_coffee","name":"موکا","price":350000,"position":6,"status":"Available","desc":"ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شکلات و شیر؛ قهوه‌ای با طعم شکلاتی."},"offline_7":{"category":"hot_coffee","name":"کارامل ماکیاتو","price":360000,"position":7,"status":"Available","desc":"اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر و طعم کارامل."},"offline_8":{"category":"hot_coffee","name":"قهوه ترک","price":200000,"position":8,"status":"Available","desc":"قهوه ترک با ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ عطر دلنشین و بافتی غلیظ."},"offline_9":{"category":"iced_coffee","name":"آیس آمریکانو","price":260000,"position":9,"status":"Available","desc":"اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، آب و یخ؛ خنک و سرحال‌کننده."},"offline_10":{"category":"iced_coffee","name":"آیس لاته","price":330000,"position":10,"status":"Available","desc":"اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر سرد و یخ."},"offline_11":{"category":"iced_coffee","name":"آیس موکا","price":370000,"position":11,"status":"Available","desc":"ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا، شکلات، شیر و یخ."},"offline_12":{"category":"iced_coffee","name":"آفوگاتو","price":320000,"position":12,"status":"Available","desc":"ترکیب بستنی و اسپرسوی تازه از قهوه ۷۰٪ عربیکا و ۳۰٪ روبوستا."},"offline_13":{"category":"hot_drink","name":"ماسالا بدون شکر","price":250000,"position":13,"status":"Available","desc":"نوشیدنی گرم ماسالا با طعم ادویه‌های معطر، بدون شکر افزوده."},"offline_14":{"category":"hot_drink","name":"هات چاکلت","price":280000,"position":14,"status":"Available","desc":"نوشیدنی گرم و شکلاتی با بافتی لطیف و طعمی دلنشین."},"offline_15":{"category":"hot_drink","name":"چای","price":220000,"position":15,"status":"Available","desc":"چای گرم و خوش‌عطر، مناسب یک استراحت کوتاه."},"offline_16":{"category":"hot_drink","name":"دمنوش","price":250000,"position":16,"status":"Available","desc":"ترکیبی گرم و معطر از گیاهان دم‌کرده؛ انتخابی آرامش‌بخش."},"offline_17":{"category":"hot_drink","name":"چای کرک","price":270000,"position":17,"status":"Available","desc":"چای کرک گرم و معطر با طعمی غنی و ادویه‌ای."},"offline_18":{"category":"cold_drink","name":"لیموناد","price":260000,"position":18,"status":"Available","desc":"نوشیدنی خنک با طعم لیموترش تازه؛ ترش و گوارا."},"offline_19":{"category":"cold_drink","name":"موهیتو","price":290000,"position":19,"status":"Available","desc":"نوشیدنی خنک با لیموترش و برگ نعناع تازه؛ ترش، معطر و گوارا."},"offline_20":{"category":"cold_drink","name":"زنجبیل لیمو – Ginger Citrus Cooler","price":290000,"position":20,"status":"Available","desc":"نوشیدنی خنک با زنجبیل تازه و لیموترش؛ طعمی تند و ترش و باطراوت."},"offline_21":{"category":"cold_drink","name":"زردآلو کولر – Apricot Cooler","price":260000,"position":21,"status":"Available","desc":"نوشیدنی خنک با طعم میوه‌ای زردآلو؛ شیرین و گوارا."},"offline_22":{"category":"cold_drink","name":"پرتقال سرخ گازدار – Blood Orange Fizz","price":270000,"position":22,"status":"Available","desc":"نوشیدنی گازدار و خنک با طعم پرتقال سرخ."},"offline_23":{"category":"cold_drink","name":"آلبالو کولر – Cherry Lime Cooler","price":260000,"position":23,"status":"Available","desc":"نوشیدنی خنک با طعم آلبالو و لیموترش؛ ملس و باطراوت."},"offline_24":{"category":"cold_drink","name":"غروب استوایی – Tropical Sunset","price":290000,"position":24,"status":"Available","desc":"نوشیدنی خنک و میوه‌ای با حال‌وهوای استوایی."},"offline_25":{"category":"drinks","name":"سودا لیمویی","price":120000,"position":25,"status":"Available","desc":"آب گازدار با طعم لیمو؛ خنک و گوارا."},"offline_26":{"category":"drinks","name":"سودا","price":110000,"position":26,"status":"Available","desc":"آب گازدار خنک و ساده."},"offline_27":{"category":"drinks","name":"انرژی‌زا","price":210000,"position":27,"status":"Available","desc":"نوشیدنی انرژی‌زای بسته‌بندی‌شده."},"offline_28":{"category":"drinks","name":"آبجو بلک","price":190000,"position":28,"status":"Available","desc":"نوشیدنی مالت تیره و خنک."},"offline_29":{"category":"drinks","name":"کوکاکولا","price":140000,"position":29,"status":"Available","desc":"نوشابه گازدار کوکاکولا، سرو به‌صورت خنک."},"offline_30":{"category":"drinks","name":"کوکا کولا زیرو","price":140000,"position":30,"status":"Available","desc":"نوشابه گازدار بدون قند کوکاکولا زیرو، سرو به‌صورت خنک."},"offline_31":{"category":"drinks","name":"آب آشامیدنی","price":45000,"position":31,"status":"Available","desc":"آب آشامیدنی بسته‌بندی‌شده."},"offline_32":{"category":"breakfast","name":"املت","price":290000,"position":32,"status":"Available","desc":"املت گرم و تازه؛ انتخابی کلاسیک برای صبحانه."},"offline_33":{"category":"breakfast","name":"نیمرو","price":210000,"position":33,"status":"Available","desc":"تخم‌مرغ نیمرو، آماده و سرو‌شده به‌صورت تازه."},"offline_34":{"category":"breakfast","name":"سوسیس و تخم‌مرغ","price":320000,"position":34,"status":"Available","desc":"ترکیب سوسیس و تخم‌مرغ؛ یک صبحانه گرم و سیرکننده."},"offline_35":{"category":"breakfast","name":"عدسی","price":270000,"position":35,"status":"Available","desc":"عدسی گرم و مقوی؛ مناسب یک صبحانه ساده و دلچسب."},"offline_36":{"category":"food","name":"برگر","price":650000,"position":36,"status":"Available","desc":"برگر با ۱۵۰ گرم گوشت تازه و خالص؛ تهیه‌شده برای طعمی اصیل و گوشتی."},"offline_37":{"category":"food","name":"هات‌داگ","price":400000,"position":37,"status":"Available","desc":"هات‌داگ گرم و تازه، انتخابی خوش‌خوراک برای یک وعده سبک."},"offline_38":{"category":"food","name":"سیب‌زمینی سرخ‌کرده","price":250000,"position":38,"status":"Available","desc":"سیب‌زمینی سرخ‌کرده با بافتی طلایی و ترد."},"offline_39":{"category":"cakes","name":"کیک روز","price":210000,"position":39,"status":"Available","desc":"کیک تازه روز؛ نوع کیک با توجه به موجودی روز تغییر می‌کند."}};
-    const MENU_CACHE_KEY = "cafeterras_menu_cache_v1";
-    function readMenuCache() {
-      try {
-        const cached = JSON.parse(localStorage.getItem(MENU_CACHE_KEY) || "null");
-        return cached && typeof cached === "object" && Object.keys(cached).length ? cached : null;
-      } catch (_) { return null; }
-    }
-    function saveMenuCache(data) {
-      try { localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(data)); }
-      catch (error) { console.warn("Menu cache could not be saved.", error); }
-    }
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getDatabase, ref, onValue, push, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
-    let app = null, db = null, itemsRef = null, pendingOrdersRef = null;
-const firebaseConfig = {
+    const firebaseConfig = {
       apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
       authDomain: "cafeterrasapp.firebaseapp.com",
       databaseURL: "https://cafeterrasapp-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -337,8 +326,14 @@ const firebaseConfig = {
       appId: "1:574400800164:web:fc4bd509e158a6fbeecd31"
     };
 
-    let items = readMenuCache() || fallbackItems, cart = {}, currentCategory = 'all';
-const menuDiv = document.getElementById("menu");
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const itemsRef = ref(db, 'menuItems');
+    const pendingOrdersRef = ref(db, 'pendingOrders');
+
+    let items = {}, cart = {}, currentCategory = 'all';
+
+    const menuDiv = document.getElementById("menu");
     const cartBtn = document.getElementById("cartBtn");
     const cartDiv = document.getElementById("cart");
     const totalPriceSpan = document.getElementById("totalPrice");
@@ -449,10 +444,6 @@ const menuDiv = document.getElementById("menu");
     }
 
     document.getElementById("submitOrder").onclick = () => {
-      if (!db || !push || !pendingOrdersRef) {
-        alert("منو در حالت آفلاین نمایش داده می‌شود؛ برای ثبت سفارش باید اتصال سرور برقرار باشد.");
-        return;
-      }
       if (!Object.keys(cart).length) {
         alert("سبد خرید خالی است!");
         return;
@@ -489,10 +480,6 @@ const menuDiv = document.getElementById("menu");
     };
 
     window.confirmOrder = (key) => {
-      if (!db || !update || !ref) {
-        alert("اتصال به Firebase برقرار نیست.");
-        return;
-      }
       update(ref(db, `pendingOrders/${key}`), { status: "confirmed" })
         .then(() => {
           showNotification("سفارش با موفقیت تأیید شد!");
@@ -503,44 +490,11 @@ const menuDiv = document.getElementById("menu");
         });
     };
 
-    // نمایش فوری منوی ذخیره‌شده/پشتیبان؛ منتظر پاسخ Firebase نمی‌مانیم.
-    renderMenu();
-    renderCart();
-    updateTotal();
-
-    // بارگذاری Firebase پس از نمایش فوری منو؛ اگر سرویس در دسترس نباشد، منو باقی می‌ماند.
-    try {
-      const appSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js");
-      const dbSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js");
-      ({ initializeApp } = appSdk);
-      ({ getDatabase, ref, onValue, push, update } = dbSdk);
-      firebaseModulesLoaded = true;
-
-      app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-      itemsRef = ref(db, 'menuItems');
-      pendingOrdersRef = ref(db, 'pendingOrders');
-      onValue(itemsRef, snapshot => {
-        const liveItems = snapshot.val();
-        if (liveItems && Object.keys(liveItems).length) {
-          items = liveItems;
-          saveMenuCache(liveItems);
-        } else {
-          items = readMenuCache() || fallbackItems;
-        }
-        renderMenu();
-        renderCart();
-        updateTotal();
-      }, error => {
-        console.warn("Firebase menu read failed; keeping offline menu.", error);
-        items = readMenuCache() || fallbackItems;
-        renderMenu();
-      });
-    } catch (error) {
-      console.warn("Firebase is unavailable; keeping offline menu.", error);
-    }
-
-  })();
+    onValue(itemsRef, snapshot => {
+      items = snapshot.val() || {};
+      renderMenu();
+      renderCart();
+    });
   </script>
 </body>
 </html>
