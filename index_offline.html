@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>کافه تراس</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #FFC107; /* Yellow Van Gogh */
+      padding: 12px;
+      margin: 0;
+      position: relative;
+    }
+
+    .logo {
+      width: 140px;
+      margin: 8px auto;
+      display: block;
+    }
+
+    .title {
+      text-align: center;
+      font-size: 23px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #1A237E; /* Dark Blue Van Gogh */
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      background: #1A237E; /* Dark Blue */
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .tab.active {
+      background: #FFFFFF;
+      color: #1A237E;
+      box-shadow: 0 2px 6px rgba(26,35,126,0.15);
+    }
+
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .card {
+      box-sizing: border-box;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(26,35,126,0.12);
+      border-radius: 10px;
+      width: 100%;
+      min-width: 0;
+      padding: 10px 8px 9px;
+      text-align: center;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(26,35,126,0.08);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .card:active {
+      transform: scale(0.98);
+    }
+
+    .card.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .card img {
+      width: 100px;
+      height: 100px;
+      border-radius: 8px;
+      object-fit: cover;
+      loading: lazy;
+    }
+
+    .name {
+      font-weight: bold;
+      margin: 1px 0 5px;
+      padding: 0 17px;
+      color: #1A237E;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .desc {
+      font-size: 11px;
+      color: #666;
+      line-height: 1.6;
+      margin: 3px 0 6px;
+    }
+
+    .price {
+      display: inline-block;
+      color: #176B45;
+      background: rgba(23,107,69,0.09);
+      border-radius: 20px;
+      font-weight: bold;
+      margin: 2px 0 0;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 340px) {
+      .menu {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quantity {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0,0,0,0.7 detachable block); /* Semi-transparent background */
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+
+    .quantity button {
+      background: #1A237E;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      width: 24px;
+      height: 24px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .quantity span {
+      font-size: 14px;
+      font-weight: bold;
+      color: #FFFFFF; /* White for readability */
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.8); /* Shadow for contrast */
+    }
+
+    #cartBtn {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      background: #1A237E;
+      color: white;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      z-index: 10;
+      transition: border 0.3s;
+    }
+
+    #cartBtn.active {
+      border: 2px solid #FFC107; /* Yellow border when cart is full */
+    }
+
+    #cart {
+      position: fixed;
+      top: 0;
+      right: -200px;
+      width: 200px;
+      min-height: 100px; /* Minimum height */
+      max-height: 80vh; /* Dynamic max height */
+      background: white;
+      border-radius: 12px 0 0 12px;
+      box-shadow: -2px 0 8px rgba(0,0,0,0.2);
+      padding: 16px;
+      transition: right 0.3s ease-in-out;
+      z-index: 10;
+      overflow-y: auto; /* Auto scroll if items overflow */
+    }
+
+    #cart.active {
+      right: 0;
+    }
+
+    #cartHeader {
+      font-weight: bold;
+      margin-bottom: 8px;
+      background-color: #FFC107;
+      padding: 6px;
+      border-radius: 6px;
+      color: #1A237E;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #closeCart {
+      background: #1A237E;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    #cartItems {
+      margin-bottom: 12px;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+
+    .cart-item span {
+      flex: 1;
+      color: #1A237E;
+    }
+
+    .cart-total {
+      margin-top: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      color: #1A237E;
+    }
+
+    textarea.customer {
+      width: 100%;
+      margin-top: 8px;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    #submitOrder, #cancelOrder {
+      background: #1A237E;
+      color: white;
+      width: 100%;
+      margin-top: 12px;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #cancelOrder {
+      background: #D32F2F; /* Red for cancel */
+    }
+
+    #notification {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4CAF50;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <img src="https://i.ibb.co/xKwdZWkq/logo.png" alt="لوگوی کافه تراس" class="logo">
+  <div class="title">منوی کافه تراس</div>
+  <div class="tabs">
+    <button class="tab active" onclick="filterMenu('all')">همه</button>
+    <button class="tab" onclick="filterMenu('hot_coffee')">قهوه‌های گرم</button>
+    <button class="tab" onclick="filterMenu('iced_coffee')">قهوه‌های سرد</button>
+    <button class="tab" onclick="filterMenu('hot_drink')">نوشیدنی‌های گرم</button>
+    <button class="tab" onclick="filterMenu('cold_drink')">نوشیدنی‌های خنک</button>
+    <button class="tab" onclick="filterMenu('drinks')">نوشیدنی</button>
+    <button class="tab" onclick="filterMenu('breakfast')">صبحانه</button>
+    <button class="tab" onclick="filterMenu('food')">غذا و میان‌وعده</button>
+    <button class="tab" onclick="filterMenu('cakes')">کیک و شیرینی</button>
+  </div>
+  <div class="menu" id="menu"></div>
+  <button id="cartBtn">🛒</button>
+  <div id="cart">
+    <div id="cartHeader">
+      <span>🛒 سبد خرید</span>
+      <button id="closeCart" onclick="closeCart()">×</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="cart-total">مجموع: <span id="totalPrice">0</span> تومان</div>
+    <textarea class="customer" id="customerNote" placeholder="یادداشت (اختیاری)"></textarea>
+    <button id="cancelOrder" onclick="cancelOrder()">لغو</button>
+    <button id="submitOrder">ثبت سفارش</button>
+  </div>
+  <div id="notification"></div>
+
+  <script>
+  (async function () {
+    let initializeApp, getDatabase, ref, onValue, push, update;
+    let firebaseModulesLoaded = false;
+    const fallbackItems = {"offline_1":{"category":"hot_coffee","name":"اسپرسو تک‌شات","price":170000,"position":1,"status":"Available","desc":"اسپرسویی با ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ متعادل، خوش‌عطر و با کرمای مطلوب."},"offline_2":{"category":"hot_coffee","name":"اسپرسو دبل‌شات","price":230000,"position":2,"status":"Available","desc":"دو شات اسپرسو از ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ غلیظ و پرقدرت."},"offline_3":{"category":"hot_coffee","name":"آمریکانو","price":250000,"position":3,"status":"Available","desc":"اسپرسو ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، همراه آب داغ؛ طعمی متعادل و روان."},"offline_4":{"category":"hot_coffee","name":"لاته","price":320000,"position":4,"status":"Available","desc":"اسپرسو ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، با شیر بخارداده‌شده و فوم لطیف."},"offline_5":{"category":"hot_coffee","name":"کاپوچینو","price":300000,"position":5,"status":"Available","desc":"ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر بخارداده‌شده و فوم شیر."},"offline_6":{"category":"hot_coffee","name":"موکا","price":350000,"position":6,"status":"Available","desc":"ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شکلات و شیر؛ قهوه‌ای با طعم شکلاتی."},"offline_7":{"category":"hot_coffee","name":"کارامل ماکیاتو","price":360000,"position":7,"status":"Available","desc":"اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر و طعم کارامل."},"offline_8":{"category":"hot_coffee","name":"قهوه ترک","price":200000,"position":8,"status":"Available","desc":"قهوه ترک با ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ عطر دلنشین و بافتی غلیظ."},"offline_9":{"category":"iced_coffee","name":"آیس آمریکانو","price":260000,"position":9,"status":"Available","desc":"اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، آب و یخ؛ خنک و سرحال‌کننده."},"offline_10":{"category":"iced_coffee","name":"آیس لاته","price":330000,"position":10,"status":"Available","desc":"اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر سرد و یخ."},"offline_11":{"category":"iced_coffee","name":"آیس موکا","price":370000,"position":11,"status":"Available","desc":"ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا، شکلات، شیر و یخ."},"offline_12":{"category":"iced_coffee","name":"آفوگاتو","price":320000,"position":12,"status":"Available","desc":"ترکیب بستنی و اسپرسوی تازه از قهوه ۷۰٪ عربیکا و ۳۰٪ روبوستا."},"offline_13":{"category":"hot_drink","name":"ماسالا بدون شکر","price":250000,"position":13,"status":"Available","desc":"نوشیدنی گرم ماسالا با طعم ادویه‌های معطر، بدون شکر افزوده."},"offline_14":{"category":"hot_drink","name":"هات چاکلت","price":280000,"position":14,"status":"Available","desc":"نوشیدنی گرم و شکلاتی با بافتی لطیف و طعمی دلنشین."},"offline_15":{"category":"hot_drink","name":"چای","price":220000,"position":15,"status":"Available","desc":"چای گرم و خوش‌عطر، مناسب یک استراحت کوتاه."},"offline_16":{"category":"hot_drink","name":"دمنوش","price":250000,"position":16,"status":"Available","desc":"ترکیبی گرم و معطر از گیاهان دم‌کرده؛ انتخابی آرامش‌بخش."},"offline_17":{"category":"hot_drink","name":"چای کرک","price":270000,"position":17,"status":"Available","desc":"چای کرک گرم و معطر با طعمی غنی و ادویه‌ای."},"offline_18":{"category":"cold_drink","name":"لیموناد","price":260000,"position":18,"status":"Available","desc":"نوشیدنی خنک با طعم لیموترش تازه؛ ترش و گوارا."},"offline_19":{"category":"cold_drink","name":"موهیتو","price":290000,"position":19,"status":"Available","desc":"نوشیدنی خنک با لیموترش و برگ نعناع تازه؛ ترش، معطر و گوارا."},"offline_20":{"category":"cold_drink","name":"زنجبیل لیمو – Ginger Citrus Cooler","price":290000,"position":20,"status":"Available","desc":"نوشیدنی خنک با زنجبیل تازه و لیموترش؛ طعمی تند و ترش و باطراوت."},"offline_21":{"category":"cold_drink","name":"زردآلو کولر – Apricot Cooler","price":260000,"position":21,"status":"Available","desc":"نوشیدنی خنک با طعم میوه‌ای زردآلو؛ شیرین و گوارا."},"offline_22":{"category":"cold_drink","name":"پرتقال سرخ گازدار – Blood Orange Fizz","price":270000,"position":22,"status":"Available","desc":"نوشیدنی گازدار و خنک با طعم پرتقال سرخ."},"offline_23":{"category":"cold_drink","name":"آلبالو کولر – Cherry Lime Cooler","price":260000,"position":23,"status":"Available","desc":"نوشیدنی خنک با طعم آلبالو و لیموترش؛ ملس و باطراوت."},"offline_24":{"category":"cold_drink","name":"غروب استوایی – Tropical Sunset","price":290000,"position":24,"status":"Available","desc":"نوشیدنی خنک و میوه‌ای با حال‌وهوای استوایی."},"offline_25":{"category":"drinks","name":"سودا لیمویی","price":120000,"position":25,"status":"Available","desc":"آب گازدار با طعم لیمو؛ خنک و گوارا."},"offline_26":{"category":"drinks","name":"سودا","price":110000,"position":26,"status":"Available","desc":"آب گازدار خنک و ساده."},"offline_27":{"category":"drinks","name":"انرژی‌زا","price":210000,"position":27,"status":"Available","desc":"نوشیدنی انرژی‌زای بسته‌بندی‌شده."},"offline_28":{"category":"drinks","name":"آبجو بلک","price":190000,"position":28,"status":"Available","desc":"نوشیدنی مالت تیره و خنک."},"offline_29":{"category":"drinks","name":"کوکاکولا","price":140000,"position":29,"status":"Available","desc":"نوشابه گازدار کوکاکولا، سرو به‌صورت خنک."},"offline_30":{"category":"drinks","name":"کوکا کولا زیرو","price":140000,"position":30,"status":"Available","desc":"نوشابه گازدار بدون قند کوکاکولا زیرو، سرو به‌صورت خنک."},"offline_31":{"category":"drinks","name":"آب آشامیدنی","price":45000,"position":31,"status":"Available","desc":"آب آشامیدنی بسته‌بندی‌شده."},"offline_32":{"category":"breakfast","name":"املت","price":290000,"position":32,"status":"Available","desc":"املت گرم و تازه؛ انتخابی کلاسیک برای صبحانه."},"offline_33":{"category":"breakfast","name":"نیمرو","price":210000,"position":33,"status":"Available","desc":"تخم‌مرغ نیمرو، آماده و سرو‌شده به‌صورت تازه."},"offline_34":{"category":"breakfast","name":"سوسیس و تخم‌مرغ","price":320000,"position":34,"status":"Available","desc":"ترکیب سوسیس و تخم‌مرغ؛ یک صبحانه گرم و سیرکننده."},"offline_35":{"category":"breakfast","name":"عدسی","price":270000,"position":35,"status":"Available","desc":"عدسی گرم و مقوی؛ مناسب یک صبحانه ساده و دلچسب."},"offline_36":{"category":"food","name":"برگر","price":650000,"position":36,"status":"Available","desc":"برگر با ۱۵۰ گرم گوشت تازه و خالص؛ تهیه‌شده برای طعمی اصیل و گوشتی."},"offline_37":{"category":"food","name":"هات‌داگ","price":400000,"position":37,"status":"Available","desc":"هات‌داگ گرم و تازه، انتخابی خوش‌خوراک برای یک وعده سبک."},"offline_38":{"category":"food","name":"سیب‌زمینی سرخ‌کرده","price":250000,"position":38,"status":"Available","desc":"سیب‌زمینی سرخ‌کرده با بافتی طلایی و ترد."},"offline_39":{"category":"cakes","name":"کیک روز","price":210000,"position":39,"status":"Available","desc":"کیک تازه روز؛ نوع کیک با توجه به موجودی روز تغییر می‌کند."}};
+    const MENU_CACHE_KEY = "cafeterras_menu_cache_v1";
+    function readMenuCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(MENU_CACHE_KEY) || "null");
+        return cached && typeof cached === "object" && Object.keys(cached).length ? cached : null;
+      } catch (_) { return null; }
+    }
+    function saveMenuCache(data) {
+      try { localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(data)); }
+      catch (error) { console.warn("Menu cache could not be saved.", error); }
+    }
+
+    let app = null, db = null, itemsRef = null, pendingOrdersRef = null;
+const firebaseConfig = {
+      apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
+      authDomain: "cafeterrasapp.firebaseapp.com",
+      databaseURL: "https://cafeterrasapp-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "cafeterrasapp",
+      storageBucket: "cafeterrasapp.appspot.com",
+      messagingSenderId: "574400800164",
+      appId: "1:574400800164:web:fc4bd509e158a6fbeecd31"
+    };
+
+    let items = readMenuCache() || fallbackItems, cart = {}, currentCategory = 'all';
+const menuDiv = document.getElementById("menu");
+    const cartBtn = document.getElementById("cartBtn");
+    const cartDiv = document.getElementById("cart");
+    const totalPriceSpan = document.getElementById("totalPrice");
+    const cartItemsDiv = document.getElementById("cartItems");
+    const notificationDiv = document.getElementById("notification");
+
+    function showNotification(message) {
+      notificationDiv.textContent = message;
+      notificationDiv.style.display = "block";
+      setTimeout(() => {
+        notificationDiv.style.display = "none";
+      }, 3000);
+    }
+
+    function renderMenu() {
+      menuDiv.innerHTML = "";
+      if (!Object.keys(items).length) {
+        menuDiv.innerHTML = "<p>منویی یافت نشد!</p>";
+        return;
+      }
+      Object.entries(items)
+        .filter(([_, item]) => currentCategory === 'all' || item.category === currentCategory)
+        .sort((a, b) => (a[1].position || 0) - (b[1].position || 0))
+        .forEach(([key, item]) => {
+          const isDisabled = item.status === "Not Available" || item.status === "Coming soon";
+          const card = document.createElement("div");
+          card.className = `card ${isDisabled ? 'disabled' : ''}`;
+          if (!isDisabled) card.onclick = () => addToCart(key);
+          const qty = cart[key]?.qty || 0;
+          card.innerHTML = `
+            <div class="name">${item.name}</div>
+            <div class="desc">${item.desc}</div>
+            <div class="price">${item.price.toLocaleString()} تومان</div>
+            <div class="quantity" style="display:${qty > 0 ? 'flex' : 'none'}">
+              <button onclick="updateQuantity('${key}', -1);event.stopPropagation();">-</button>
+              <span>${qty}</span>
+              <button onclick="updateQuantity('${key}', 1);event.stopPropagation();">+</button>
+            </div>
+          `;
+          menuDiv.appendChild(card);
+        });
+    }
+
+    function renderCart() {
+      cartItemsDiv.innerHTML = "";
+      Object.entries(cart).forEach(([key, item]) => {
+        const div = document.createElement("div");
+        div.className = "cart-item";
+        div.innerHTML = `
+          <span>${item.name}</span>
+          <span>${item.qty} واحد</span>
+        `;
+        cartItemsDiv.appendChild(div);
+      });
+    }
+
+    window.filterMenu = (category) => {
+      currentCategory = category;
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelector(`.tab[onclick="filterMenu('${category}')"]`).classList.add('active');
+      renderMenu();
+    };
+
+    window.addToCart = (key) => {
+      const item = items[key];
+      if (!item || item.status === "Not Available" || item.status === "Coming soon") return;
+      cart[key] ? cart[key].qty++ : cart[key] = { ...item, qty: 1 };
+      renderMenu();
+      renderCart();
+      updateTotal();
+      cartDiv.classList.add('active');
+    };
+
+    window.updateQuantity = (key, change) => {
+      if (!cart[key]) cart[key] = { ...items[key], qty: 0 };
+      cart[key].qty = Math.max(0, cart[key].qty + change);
+      if (cart[key].qty === 0) delete cart[key];
+      renderMenu();
+      renderCart();
+      updateTotal();
+      if (Object.keys(cart).length > 0) {
+        cartDiv.classList.add('active');
+      } else {
+        cartDiv.classList.remove('active');
+      }
+    };
+
+    window.closeCart = () => {
+      cartDiv.classList.remove('active');
+    };
+
+    window.cancelOrder = () => {
+      console.log("دکمه لغو کلیک شد");
+      cart = {};
+      renderMenu();
+      renderCart();
+      updateTotal();
+      cartDiv.classList.remove('active');
+      document.getElementById("customerNote").value = "";
+    };
+
+    function updateTotal() {
+      let total = 0;
+      Object.values(cart).forEach(i => total += i.qty * i.price);
+      totalPriceSpan.textContent = total.toLocaleString();
+      cartBtn.textContent = `🛒 ${Object.keys(cart).length || ''}`;
+      cartBtn.classList.toggle('active', Object.keys(cart).length > 0);
+    }
+
+    document.getElementById("submitOrder").onclick = () => {
+      if (!db || !push || !pendingOrdersRef) {
+        alert("منو در حالت آفلاین نمایش داده می‌شود؛ برای ثبت سفارش باید اتصال سرور برقرار باشد.");
+        return;
+      }
+      if (!Object.keys(cart).length) {
+        alert("سبد خرید خالی است!");
+        return;
+      }
+      const customerNote = document.getElementById("customerNote").value.trim();
+      const now = new Date();
+      const time = now.toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" });
+      const date = now.toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
+      let total = 0;
+      Object.values(cart).forEach(i => total += i.qty * i.price);
+      let receipt = `🧾 سفارش مشتری کافه تراس\n----------------------\nتاریخ: ${date}    ساعت: ${time}\n`;
+      Object.values(cart).forEach(i => {
+        receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString("fa-IR")} تومان\n`;
+      });
+      if (customerNote) receipt += `یادداشت: ${customerNote}\n`;
+      receipt += `----------------------\nمجموع: ${total.toLocaleString("fa-IR")} تومان`;
+
+      push(pendingOrdersRef, {
+        date, time, receipt, items: cart, customerNote, status: "pending"
+      })
+        .then(() => {
+          showNotification("سفارش با موفقیت ثبت شد!");
+          cart = {};
+          renderMenu();
+          renderCart();
+          updateTotal();
+          document.getElementById("customerNote").value = "";
+          cartDiv.classList.remove('active');
+        })
+        .catch((error) => {
+          console.error("خطا در ثبت سفارش:", error.message);
+          alert("خطا در ثبت سفارش! برای جزئیات، کنسول را بررسی کنید.");
+        });
+    };
+
+    window.confirmOrder = (key) => {
+      if (!db || !update || !ref) {
+        alert("اتصال به Firebase برقرار نیست.");
+        return;
+      }
+      update(ref(db, `pendingOrders/${key}`), { status: "confirmed" })
+        .then(() => {
+          showNotification("سفارش با موفقیت تأیید شد!");
+        })
+        .catch((error) => {
+          console.error("خطا در تأیید سفارش:", error.message);
+          alert("خطا در تأیید سفارش! برای جزئیات، کنسول را بررسی کنید.");
+        });
+    };
+
+    // نمایش فوری منوی ذخیره‌شده/پشتیبان؛ منتظر پاسخ Firebase نمی‌مانیم.
+    renderMenu();
+    renderCart();
+    updateTotal();
+
+    // بارگذاری Firebase پس از نمایش فوری منو؛ اگر سرویس در دسترس نباشد، منو باقی می‌ماند.
+    try {
+      const appSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js");
+      const dbSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js");
+      ({ initializeApp } = appSdk);
+      ({ getDatabase, ref, onValue, push, update } = dbSdk);
+      firebaseModulesLoaded = true;
+
+      app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      itemsRef = ref(db, 'menuItems');
+      pendingOrdersRef = ref(db, 'pendingOrders');
+      onValue(itemsRef, snapshot => {
+        const liveItems = snapshot.val();
+        if (liveItems && Object.keys(liveItems).length) {
+          items = liveItems;
+          saveMenuCache(liveItems);
+        } else {
+          items = readMenuCache() || fallbackItems;
+        }
+        renderMenu();
+        renderCart();
+        updateTotal();
+      }, error => {
+        console.warn("Firebase menu read failed; keeping offline menu.", error);
+        items = readMenuCache() || fallbackItems;
+        renderMenu();
+      });
+    } catch (error) {
+      console.warn("Firebase is unavailable; keeping offline menu.", error);
+    }
+
+  })();
+  </script>
+</body>
+</html>
