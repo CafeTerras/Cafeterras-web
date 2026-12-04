@@ -27,29 +27,33 @@
       color: #1A237E; /* Dark Blue Van Gogh */
     }
 
-    .tabs {
+    .category-wrap {
       display: flex;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 6px;
       margin-bottom: 12px;
     }
 
-    .tab {
-      background: #1A237E; /* Dark Blue */
+    .category-select {
+      background: #1A237E;
       color: white;
       border: none;
       border-radius: 20px;
-      padding: 7px 12px;
+      padding: 8px 16px;
+      font-size: 14px;
       cursor: pointer;
-      font-size: 13px;
-      transition: background 0.2s, color 0.2s;
+      min-width: 200px;
+      text-align: center;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='white' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      padding-left: 32px;
     }
 
-    .tab.active {
-      background: #FFFFFF;
-      color: #1A237E;
-      box-shadow: 0 2px 6px rgba(26,35,126,0.15);
+    .category-select option {
+      background: #1A237E;
+      color: white;
     }
 
     .menu {
@@ -92,6 +96,22 @@
       loading: lazy;
     }
 
+    .item-icon {
+      display: block;
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      margin: 0 auto 5px;
+    }
+
+    .item-emoji {
+      font-size: 48px;
+      line-height: 1;
+      margin: 4px auto 8px;
+      text-align: center;
+      user-select: none;
+    }
+
     .name {
       font-weight: bold;
       margin: 1px 0 5px;
@@ -132,7 +152,7 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      background: rgba(0,0,0,0.7 detachable block); /* Semi-transparent background */
+      background: rgba(0,0,0,0.7);
       border-radius: 4px;
       padding: 2px 4px;
     }
@@ -178,34 +198,41 @@
 
     #cart {
       position: fixed;
-      top: 0;
-      right: -200px;
-      width: 200px;
-      min-height: 100px; /* Minimum height */
-      max-height: 80vh; /* Dynamic max height */
+      top: auto;
+      bottom: 72px;
+      right: 12px;
+      left: auto;
+      width: 160px;
+      min-height: 0;
+      max-height: 55vh;
       background: white;
-      border-radius: 12px 0 0 12px;
-      box-shadow: -2px 0 8px rgba(0,0,0,0.2);
-      padding: 16px;
-      transition: right 0.3s ease-in-out;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      padding: 8px;
       z-index: 10;
-      overflow-y: auto; /* Auto scroll if items overflow */
+      overflow-y: auto;
+      display: none; /* کاملاً مخفی تا انتخاب آیتم */
+      box-sizing: border-box;
+      user-select: none;
     }
 
     #cart.active {
-      right: 0;
+      display: block;
     }
 
     #cartHeader {
       font-weight: bold;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
       background-color: #FFC107;
-      padding: 6px;
+      padding: 4px 6px;
       border-radius: 6px;
       color: #1A237E;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-size: 12px;
+      cursor: move; /* دستگیره جابجایی */
+      touch-action: none;
     }
 
     #closeCart {
@@ -213,55 +240,68 @@
       color: white;
       border: none;
       border-radius: 50%;
-      width: 24px;
-      height: 24px;
-      font-size: 14px;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
       cursor: pointer;
+      flex-shrink: 0;
+      line-height: 1;
+      padding: 0;
     }
 
     #cartItems {
-      margin-bottom: 12px;
+      margin-bottom: 4px;
+      max-height: 22vh;
+      overflow-y: auto;
     }
 
     .cart-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 0;
+      padding: 3px 0;
       border-bottom: 1px solid #eee;
-      font-size: 14px;
+      font-size: 11px;
+      gap: 4px;
     }
 
     .cart-item span {
       flex: 1;
       color: #1A237E;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .cart-total {
-      margin-top: 8px;
+      margin-top: 4px;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 12px;
       color: #1A237E;
     }
 
     textarea.customer {
       width: 100%;
-      margin-top: 8px;
-      padding: 6px;
-      border-radius: 6px;
+      margin-top: 4px;
+      padding: 4px;
+      border-radius: 4px;
       border: 1px solid #ccc;
-      font-size: 14px;
+      font-size: 11px;
+      box-sizing: border-box;
+      min-height: 36px;
+      resize: vertical;
     }
 
     #submitOrder, #cancelOrder {
       background: #1A237E;
       color: white;
       width: 100%;
-      margin-top: 12px;
-      padding: 8px;
+      margin-top: 6px;
+      padding: 5px;
       border: none;
-      border-radius: 6px;
+      border-radius: 5px;
       cursor: pointer;
+      font-size: 12px;
     }
 
     #cancelOrder {
@@ -286,16 +326,18 @@
 <body>
   <img src="https://i.ibb.co/xKwdZWkq/logo.png" alt="لوگوی کافه تراس" class="logo">
   <div class="title">منوی کافه تراس</div>
-  <div class="tabs">
-    <button class="tab active" onclick="filterMenu('all')">همه</button>
-    <button class="tab" onclick="filterMenu('hot_coffee')">قهوه‌های گرم</button>
-    <button class="tab" onclick="filterMenu('iced_coffee')">قهوه‌های سرد</button>
-    <button class="tab" onclick="filterMenu('hot_drink')">نوشیدنی‌های گرم</button>
-    <button class="tab" onclick="filterMenu('cold_drink')">نوشیدنی‌های خنک</button>
-    <button class="tab" onclick="filterMenu('drinks')">نوشیدنی</button>
-    <button class="tab" onclick="filterMenu('breakfast')">صبحانه</button>
-    <button class="tab" onclick="filterMenu('food')">غذا و میان‌وعده</button>
-    <button class="tab" onclick="filterMenu('cakes')">کیک و شیرینی</button>
+  <div class="category-wrap">
+    <select class="category-select" id="categorySelect" onchange="filterMenu(this.value)">
+      <option value="all">همه</option>
+      <option value="hot_coffee">قهوه‌های گرم</option>
+      <option value="iced_coffee">قهوه‌های سرد</option>
+      <option value="hot_drink">نوشیدنی‌های گرم</option>
+      <option value="cold_drink">نوشیدنی‌های خنک</option>
+      <option value="drinks">نوشیدنی</option>
+      <option value="breakfast">صبحانه</option>
+      <option value="food">غذا و میان‌وعده</option>
+      <option value="cakes">کیک و شیرینی</option>
+    </select>
   </div>
   <div class="menu" id="menu"></div>
   <button id="cartBtn">🛒</button>
@@ -348,6 +390,53 @@
       }, 3000);
     }
 
+    // آیکون‌های ایموجی به‌جای base64 برای کاهش حجم فایل
+    function getMenuEmoji(item) {
+      const name = String(item?.name || '').toLowerCase().replace(/\s+/g, ' ');
+      if (/اسپرسو.*(دبل|دو)|double shot/.test(name)) return '☕';
+      if (/اسپرسو|espresso/.test(name)) return '☕';
+      if (/آیس.*آمریکانو|iced americano/.test(name)) return '🧊';
+      if (/آیس.*لاته|iced latte/.test(name)) return '🧊';
+      if (/آیس.*موکا|iced mocha/.test(name)) return '🧊';
+      if (/آفوگاتو|affogato/.test(name)) return '🍨';
+      if (/آمریکانو|americano/.test(name)) return '☕';
+      if (/کاپوچینو|cappuccino/.test(name)) return '☕';
+      if (/لاته|latte/.test(name)) return '🥛';
+      if (/موکا|mocha|کارامل ماکیاتو|macchiato/.test(name)) return '☕';
+      if (/ترک|turkish/.test(name)) return '☕';
+      if (/هات چاکلت|hot chocolate/.test(name)) return '🍫';
+      if (/ماسالا|چای کرک|masala|karak/.test(name)) return '🍵';
+      if (/دمنوش|چای|tea/.test(name)) return '🍵';
+      if (/لیموناد|lemonade/.test(name)) return '🍋';
+      if (/موهیتو|mojito/.test(name)) return '🍹';
+      if (/زنجبیل|ginger/.test(name)) return '🫚';
+      if (/زردآلو|apricot/.test(name)) return '🍑';
+      if (/پرتقال سرخ|blood orange/.test(name)) return '🍊';
+      if (/آلبالو|cherry/.test(name)) return '🍒';
+      if (/استوایی|tropical/.test(name)) return '🌴';
+      if (/سودا.*لیمویی|lemon soda/.test(name)) return '🍋';
+      if (/سودا|soda/.test(name)) return '🥤';
+      if (/انرژی|energy/.test(name)) return '⚡';
+      if (/آبجو|مالت|malt/.test(name)) return '🍺';
+      if (/زیرو|zero/.test(name)) return '🥤';
+      if (/کوکا|کولا|cola|coke/.test(name)) return '🥤';
+      if (/آب آشامیدنی|آب معدنی|water/.test(name)) return '💧';
+      if (/املت|omelet/.test(name)) return '🍳';
+      if (/نیمرو|fried egg/.test(name)) return '🍳';
+      if (/سوسیس.*تخم مرغ|sausage/.test(name)) return '🌭';
+      if (/عدسی|lentil/.test(name)) return '🍲';
+      if (/برگر|burger/.test(name)) return '🍔';
+      if (/هات.?داگ|hot.?dog/.test(name)) return '🌭';
+      if (/سیب.?زمینی|فرایز|fries/.test(name)) return '🍟';
+      if (/کیک|شیرینی|cake|pastry/.test(name)) return '🍰';
+      const defaults = {
+        hot_coffee: '☕', iced_coffee: '🧊', hot_drink: '🍵',
+        cold_drink: '🥤', drinks: '🥤', breakfast: '🍳',
+        food: '🍔', cakes: '🍰'
+      };
+      return defaults[item?.category] || '🍽️';
+    }
+
     function renderMenu() {
       menuDiv.innerHTML = "";
       if (!Object.keys(items).length) {
@@ -364,6 +453,7 @@
           if (!isDisabled) card.onclick = () => addToCart(key);
           const qty = cart[key]?.qty || 0;
           card.innerHTML = `
+            <div class="item-emoji">${getMenuEmoji(item)}</div>
             <div class="name">${item.name}</div>
             <div class="desc">${item.desc}</div>
             <div class="price">${item.price.toLocaleString()} تومان</div>
@@ -392,8 +482,6 @@
 
     window.filterMenu = (category) => {
       currentCategory = category;
-      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-      document.querySelector(`.tab[onclick="filterMenu('${category}')"]`).classList.add('active');
       renderMenu();
     };
 
@@ -495,6 +583,59 @@
       renderMenu();
       renderCart();
     });
+
+    // جابجایی سبد خرید با کشیدن هدر
+    (function enableCartDrag() {
+      const cartEl = document.getElementById("cart");
+      const header = document.getElementById("cartHeader");
+      if (!cartEl || !header) return;
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      function onStart(clientX, clientY) {
+        dragging = true;
+        const rect = cartEl.getBoundingClientRect();
+        startX = clientX;
+        startY = clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        cartEl.style.right = "auto";
+        cartEl.style.bottom = "auto";
+        cartEl.style.left = origLeft + "px";
+        cartEl.style.top = origTop + "px";
+      }
+      function onMove(clientX, clientY) {
+        if (!dragging) return;
+        let left = origLeft + (clientX - startX);
+        let top = origTop + (clientY - startY);
+        const maxL = window.innerWidth - cartEl.offsetWidth;
+        const maxT = window.innerHeight - Math.min(cartEl.offsetHeight, 40);
+        left = Math.max(0, Math.min(left, maxL));
+        top = Math.max(0, Math.min(top, maxT));
+        cartEl.style.left = left + "px";
+        cartEl.style.top = top + "px";
+      }
+      function onEnd() { dragging = false; }
+
+      header.addEventListener("mousedown", (e) => {
+        if (e.target.closest("#closeCart")) return;
+        e.preventDefault();
+        onStart(e.clientX, e.clientY);
+      });
+      document.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+      document.addEventListener("mouseup", onEnd);
+
+      header.addEventListener("touchstart", (e) => {
+        if (e.target.closest("#closeCart")) return;
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY);
+      }, { passive: true });
+      document.addEventListener("touchmove", (e) => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY);
+      }, { passive: true });
+      document.addEventListener("touchend", onEnd);
+    })();
   </script>
 </body>
 </html>
