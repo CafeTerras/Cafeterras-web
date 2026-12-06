@@ -7,24 +7,21 @@
   <style>
     body {
       font-family: sans-serif;
-      background: #FFC107; /* Yellow Van Gogh */
+      background: #FFC107;
       padding: 16px;
     }
-
     .logo {
       width: 150px;
       margin: 10px auto;
       display: block;
     }
-
     .title {
       text-align: center;
       font-size: 24px;
       font-weight: bold;
       margin-bottom: 16px;
-      color: #1A237E; /* Dark Blue Van Gogh */
+      color: #1A237E;
     }
-
     .order-card {
       background: white;
       border-radius: 12px;
@@ -32,14 +29,13 @@
       margin-bottom: 12px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
-
     .order-card pre {
       font-size: 14px;
       white-space: pre-wrap;
+      margin: 0 0 10px 0;
     }
-
     button {
-      background: #1A237E; /* Dark Blue */
+      background: #1A237E;
       color: white;
       border: none;
       border-radius: 8px;
@@ -48,19 +44,9 @@
       cursor: pointer;
       font-size: 14px;
     }
-
-    .settle-btn {
-      background: #4CAF50; /* Green */
-    }
-
-    .delete-btn {
-      background: #D32F2F; /* Red */
-    }
-
-    .edit-btn {
-      background: #FF9800; /* Orange for edit button */
-    }
-
+    .settle-btn { background: #4CAF50; }
+    .delete-btn { background: #D32F2F; }
+    .edit-btn { background: #FF9800; }
     input.customer, textarea.customer {
       width: 100%;
       margin-top: 8px;
@@ -68,10 +54,10 @@
       border-radius: 6px;
       border: 1px solid #ccc;
       font-size: 14px;
+      box-sizing: border-box;
     }
-
     .collapsible {
-      background: #1A237E; /* Dark Blue */
+      background: #1A237E;
       color: white;
       border: none;
       border-radius: 8px;
@@ -82,26 +68,25 @@
       width: 100%;
       text-align: center;
     }
-
     .collapsible-content {
       display: none;
       max-height: 0;
       overflow: hidden;
       transition: max-height 0.3s ease-out;
     }
-
     .collapsible-content.active {
       display: block;
       max-height: 600px;
     }
-
     .edit-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin: 4px 0;
+      gap: 8px;
     }
-
+    .edit-item span { flex: 1; }
+    .edit-item input { width: 60px; }
     #reportBtn {
       position: fixed;
       bottom: 16px;
@@ -115,12 +100,11 @@
       font-size: 16px;
       z-index: 10;
     }
-
     #itemReportBtn {
       position: fixed;
       bottom: 16px;
-      right: 200px; /* افزایش فاصله به 200px */
-      background: #1A237E; /* همرنگ شدن با دکمه دیگر */
+      right: 200px;
+      background: #1A237E;
       color: white;
       border: none;
       border-radius: 8px;
@@ -129,7 +113,6 @@
       font-size: 16px;
       z-index: 10;
     }
-
     #reportModal {
       display: none;
       position: fixed;
@@ -145,18 +128,15 @@
       overflow-y: auto;
       z-index: 20;
     }
-
-    #reportModal.active {
-      display: block;
-    }
-
+    #reportModal.active { display: block; }
     #reportHeader {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-
     #refreshBtn {
       background: #4CAF50;
       padding: 8px 16px;
@@ -165,24 +145,18 @@
       color: white;
       cursor: pointer;
     }
-
     .report-item {
       margin-bottom: 16px;
       padding: 12px;
       background: #f9f9f9;
       border-radius: 8px;
     }
-
-    .report-item pre {
-      margin: 0 0 8px 0;
-    }
-
+    .report-item pre { margin: 0 0 8px 0; }
     .total-report {
       margin-top: 16px;
       font-weight: bold;
       color: #1A237E;
     }
-
     #closeModal {
       background: #D32F2F;
       padding: 8px 16px;
@@ -191,22 +165,35 @@
       color: white;
       cursor: pointer;
     }
-
     select {
       padding: 8px;
       border-radius: 6px;
       border: 1px solid #ccc;
       font-size: 14px;
       margin-right: 8px;
-      width: 200px; /* عرض ثابت برای منوی کشویی */
-      max-height: 150px; /* محدود کردن ارتفاع برای چندانتخابی */
+      width: 200px;
+      max-height: 150px;
+    }
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #1A237E;
+      font-weight: bold;
+    }
+    .error-msg {
+      background: #ffebee;
+      color: #c62828;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <img src="https://i.ibb.co/xKwdZWkq/logo.png" alt="Café Terras Logo" class="logo">
   <div class="title">Order Management - Café Terras</div>
-  <div id="orders"></div>
+  <div id="orders"><div class="loading">Loading orders...</div></div>
   <audio id="notificationSound" src="https://www.soundjay.com/buttons/beep-01a.mp3"></audio>
   <button id="reportBtn">Invoices Report</button>
   <button id="itemReportBtn">Item Report</button>
@@ -224,7 +211,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getDatabase, ref, onValue, update, remove, push } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { getDatabase, ref, onValue, update, remove, push, get } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
@@ -244,6 +231,8 @@
     const ordersDiv = document.getElementById("orders");
     const notificationSound = document.getElementById("notificationSound");
     let previousOrders = {};
+    let isRendering = false;
+
     const reportBtn = document.getElementById("reportBtn");
     const itemReportBtn = document.getElementById("itemReportBtn");
     const reportModal = document.getElementById("reportModal");
@@ -252,243 +241,343 @@
     const closeModalBtn = document.getElementById("closeModal");
     const dateFilter = document.getElementById("dateFilter");
 
-    function renderOrders(data) {
-      ordersDiv.innerHTML = "";
-      if (!data || !Object.keys(data).length) {
-        ordersDiv.innerHTML = "<p>No order found!</p>";
-        return;
-      }
-      Object.entries(data).forEach(([key, order]) => {
-        const card = document.createElement("div");
-        card.className = "order-card";
-        card.innerHTML = `
-          <pre id="receipt-${key}">${order.receipt}</pre>
-          ${order.status !== "confirmed" ? `
-            <button class="edit-btn" onclick="toggleEditForm('${key}')">Edit Order</button>
-            <div class="collapsible-content" id="edit-${key}">
-              <h4>Edit Order</h4>
-              <div id="editItems-${key}"></div>
-              <textarea class="customer" id="customerNote-${key}" placeholder="Customer Note">${order.customerNote || ""}</textarea>
-              <button onclick="saveEdit('${key}')">Save Changes</button>
-            </div>
-          ` : ""}
-          <button class="delete-btn" onclick="deleteOrder('${key}')">Delete Order</button>
-          <button class="collapsible" onclick="toggleCollapsible('${key}')">Enter Settlement Details</button>
-          <div class="collapsible-content" id="details-${key}">
-            <input type="text" class="customer" id="custName-${key}" placeholder="Customer Name (Optional)" />
-            <input type="text" class="customer" id="custMobile-${key}" placeholder="Mobile Number (Optional)" />
-            <input type="text" class="customer" id="tableNum-${key}" placeholder="Table Number (Optional)" />
-            <hr>
-            <input type="text" class="customer" id="extraTitle-${key}" placeholder="Extra Service Title (Optional)" />
-            <input type="number" class="customer" id="extraAmount-${key}" placeholder="Service Amount (Toman)" oninput="updateReceipt('${key}')" />
-            <input type="number" class="customer" id="discountAmount-${key}" placeholder="Discount (Toman)" oninput="updateReceipt('${key}')" />
-            <input type="number" class="customer" id="cashAmount-${key}" placeholder="Cash Received (Toman)" />
-            <input type="number" class="customer" id="cardAmount-${key}" placeholder="Card Received (Toman)" />
-            <button class="settle-btn" onclick="settleOrder('${key}')">Confirm Settlement</button>
-          </div>
-        `;
-        ordersDiv.appendChild(card);
+    // ========== Helper: Safe number ==========
+    function safeNum(val) {
+      const n = parseInt(val);
+      return isNaN(n) ? 0 : n;
+    }
 
-        // Render editable items
-        if (order.status !== "confirmed") {
+    // ========== Render Orders (Optimized + Safe) ==========
+    function renderOrders(data) {
+      if (isRendering) return;
+      isRendering = true;
+
+      try {
+        ordersDiv.innerHTML = "";
+
+        if (!data || typeof data !== 'object' || Object.keys(data).length === 0) {
+          ordersDiv.innerHTML = "<p style='text-align:center;padding:20px;'>No order found!</p>";
+          isRendering = false;
+          return;
+        }
+
+        // Sort by newest first
+        const entries = Object.entries(data).reverse();
+
+        const fragment = document.createDocumentFragment();
+
+        entries.forEach(([key, order]) => {
+          if (!order || typeof order !== 'object') return;
+
+          // Safety: ensure items exists
+          const items = (order.items && typeof order.items === 'object') ? order.items : {};
+          const receipt = order.receipt || "No receipt available";
+
+          const card = document.createElement("div");
+          card.className = "order-card";
+          card.dataset.key = key;
+
+          let editSection = "";
+          if (order.status !== "confirmed") {
+            editSection = `
+              <button class="edit-btn" onclick="toggleEditForm('${key}')">Edit Order</button>
+              <div class="collapsible-content" id="edit-${key}">
+                <h4>Edit Order</h4>
+                <div id="editItems-${key}"></div>
+                <textarea class="customer" id="customerNote-${key}" placeholder="Customer Note">${order.customerNote || ""}</textarea>
+                <button onclick="saveEdit('${key}')">Save Changes</button>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <pre id="receipt-${key}">${receipt}</pre>
+            ${editSection}
+            <button class="delete-btn" onclick="deleteOrder('${key}')">Delete Order</button>
+            <button class="collapsible" onclick="toggleCollapsible('${key}')">Enter Settlement Details</button>
+            <div class="collapsible-content" id="details-${key}">
+              <input type="text" class="customer" id="custName-${key}" placeholder="Customer Name (Optional)" />
+              <input type="text" class="customer" id="custMobile-${key}" placeholder="Mobile Number (Optional)" />
+              <input type="text" class="customer" id="tableNum-${key}" placeholder="Table Number (Optional)" />
+              <hr>
+              <input type="text" class="customer" id="extraTitle-${key}" placeholder="Extra Service Title (Optional)" />
+              <input type="number" class="customer" id="extraAmount-${key}" placeholder="Service Amount (Toman)" oninput="updateReceipt('${key}')" />
+              <input type="number" class="customer" id="discountAmount-${key}" placeholder="Discount (Toman)" oninput="updateReceipt('${key}')" />
+              <input type="number" class="customer" id="cashAmount-${key}" placeholder="Cash Received (Toman)" />
+              <input type="number" class="customer" id="cardAmount-${key}" placeholder="Card Received (Toman)" />
+              <button class="settle-btn" onclick="settleOrder('${key}')">Confirm Settlement</button>
+            </div>
+          `;
+
+          fragment.appendChild(card);
+        });
+
+        ordersDiv.appendChild(fragment);
+
+        // Populate editable items after DOM is ready
+        entries.forEach(([key, order]) => {
+          if (!order || order.status === "confirmed") return;
+          const items = (order.items && typeof order.items === 'object') ? order.items : {};
           const editItemsDiv = document.getElementById(`editItems-${key}`);
-          editItemsDiv.innerHTML = ""; // Clear to avoid duplication
-          Object.entries(order.items).forEach(([itemKey, item]) => {
+          if (!editItemsDiv) return;
+
+          editItemsDiv.innerHTML = "";
+          Object.entries(items).forEach(([itemKey, item]) => {
+            if (!item) return;
             const itemDiv = document.createElement("div");
             itemDiv.className = "edit-item";
             itemDiv.innerHTML = `
-              <span>${item.name} (${item.price.toLocaleString()} Toman)</span>
-              <input type="number" min="0" value="${item.qty}" id="qty-${key}-${itemKey}" style="width:60px;">
+              <span>${item.name || 'Unknown'} (${(item.price || 0).toLocaleString()} Toman)</span>
+              <input type="number" min="0" value="${item.qty || 0}" id="qty-${key}-${itemKey}">
               <button onclick="removeItem('${key}', '${itemKey}')">Delete</button>
             `;
             editItemsDiv.appendChild(itemDiv);
           });
-        }
-      });
+        });
+
+      } catch (err) {
+        console.error("Render error:", err);
+        ordersDiv.innerHTML = `<div class="error-msg">Error loading orders. Please refresh the page.<br>${err.message}</div>`;
+      } finally {
+        isRendering = false;
+      }
     }
 
+    // ========== UI Toggles ==========
     window.toggleEditForm = (key) => {
       const editForm = document.getElementById(`edit-${key}`);
+      if (!editForm) return;
       const isActive = editForm.classList.contains("active");
       editForm.classList.toggle("active", !isActive);
       const button = editForm.previousElementSibling;
-      button.textContent = isActive ? "Edit Order" : "Hide Edit";
+      if (button) button.textContent = isActive ? "Edit Order" : "Hide Edit";
     };
 
     window.toggleCollapsible = (key) => {
       const content = document.getElementById(`details-${key}`);
+      if (!content) return;
       content.classList.toggle("active");
       const button = content.previousElementSibling;
-      button.textContent = content.classList.contains("active") ? "Hide Details" : "Enter Settlement Details";
+      if (button) button.textContent = content.classList.contains("active") ? "Hide Details" : "Enter Settlement Details";
     };
 
-    window.removeItem = (orderKey, itemKey) => {
-      onValue(ref(db, `pendingOrders/${orderKey}`), snapshot => {
-        const order = snapshot.val();
-        if (order.items[itemKey]) {
-          delete order.items[itemKey];
-          if (Object.keys(order.items).length === 0) {
-            remove(ref(db, `pendingOrders/${orderKey}`));
-          } else {
-            update(ref(db, `pendingOrders/${orderKey}`), { items: order.items });
-          }
+    // ========== Remove Item ==========
+    window.removeItem = async (orderKey, itemKey) => {
+      try {
+        const snap = await get(ref(db, `pendingOrders/${orderKey}`));
+        const order = snap.val();
+        if (!order || !order.items || !order.items[itemKey]) return;
+
+        delete order.items[itemKey];
+
+        if (Object.keys(order.items).length === 0) {
+          await remove(ref(db, `pendingOrders/${orderKey}`));
+        } else {
+          // Recalculate receipt quickly
+          let total = 0;
+          let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date || ''}    Time: ${order.time || ''}\n`;
+          Object.values(order.items).forEach(i => {
+            total += (i.qty || 0) * (i.price || 0);
+            receipt += `${i.qty}× ${i.name} - ${((i.qty || 0) * (i.price || 0)).toLocaleString()} Toman\n`;
+          });
+          if (order.customerNote) receipt += `Notes: ${order.customerNote}\n`;
+          receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman`;
+
+          await update(ref(db, `pendingOrders/${orderKey}`), {
+            items: order.items,
+            receipt
+          });
         }
-      }, { onlyOnce: true });
+      } catch (err) {
+        console.error("removeItem error:", err);
+        alert("Error removing item");
+      }
     };
 
-    window.saveEdit = (key) => {
-      onValue(ref(db, `pendingOrders/${key}`), snapshot => {
-        const order = snapshot.val();
+    // ========== Save Edit ==========
+    window.saveEdit = async (key) => {
+      try {
+        const snap = await get(ref(db, `pendingOrders/${key}`));
+        const order = snap.val();
+        if (!order) return;
+
         const newItems = {};
-        Object.keys(order.items).forEach(itemKey => {
-          const qty = parseInt(document.getElementById(`qty-${key}-${itemKey}`).value) || 0;
-          if (qty > 0) {
-            newItems[itemKey] = { ...order.items[itemKey], qty };
-          }
-        });
-        const customerNote = document.getElementById(`customerNote-${key}`).value.trim();
-        let total = 0;
-        Object.values(newItems).forEach(i => {
-          total += i.qty * i.price;
-        });
-
-        let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date}    Time: ${order.time}\n`;
-        Object.values(newItems).forEach(i => {
-          receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString()} Toman\n`;
-        });
-        if (customerNote) {
-          receipt += `Notes: ${customerNote}\n`;
+        if (order.items) {
+          Object.keys(order.items).forEach(itemKey => {
+            const input = document.getElementById(`qty-${key}-${itemKey}`);
+            const qty = safeNum(input?.value);
+            if (qty > 0) {
+              newItems[itemKey] = { ...order.items[itemKey], qty };
+            }
+          });
         }
+
+        const customerNote = document.getElementById(`customerNote-${key}`)?.value?.trim() || "";
+        let total = 0;
+        let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date || ''}    Time: ${order.time || ''}\n`;
+
+        Object.values(newItems).forEach(i => {
+          total += (i.qty || 0) * (i.price || 0);
+          receipt += `${i.qty}× ${i.name} - ${((i.qty || 0) * (i.price || 0)).toLocaleString()} Toman\n`;
+        });
+        if (customerNote) receipt += `Notes: ${customerNote}\n`;
         receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman`;
 
         if (Object.keys(newItems).length === 0) {
-          remove(ref(db, `pendingOrders/${key}`));
+          await remove(ref(db, `pendingOrders/${key}`));
         } else {
-          update(ref(db, `pendingOrders/${key}`), {
+          await update(ref(db, `pendingOrders/${key}`), {
             items: newItems,
             customerNote,
             receipt
           });
         }
         alert("Changes Saved!");
-      }, { onlyOnce: true });
-    };
-
-    window.deleteOrder = (key) => {
-      if (confirm("Are you sure you want to delete this order?")) {
-        remove(ref(db, `pendingOrders/${key}`));
-        alert("Order Deleted!");
+      } catch (err) {
+        console.error("saveEdit error:", err);
+        alert("Error saving changes");
       }
     };
 
-    window.updateReceipt = (key) => {
-      onValue(ref(db, `pendingOrders/${key}`), snapshot => {
-        const order = snapshot.val();
-        let total = 0;
-        Object.values(order.items).forEach(i => {
-          total += i.qty * i.price;
-        });
-        const extraAmount = parseInt(document.getElementById(`extraAmount-${key}`).value) || 0;
-        const discountAmount = parseInt(document.getElementById(`discountAmount-${key}`).value) || 0;
-        const finalTotal = total + extraAmount - discountAmount;
-
-        let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date}    Time: ${order.time}\n`;
-        Object.values(order.items).forEach(i => {
-          receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString()} Toman\n`;
-        });
-        if (order.customerNote) {
-          receipt += `Notes: ${order.customerNote}\n`;
-        }
-        receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman\n`;
-        if (extraAmount > 0) {
-          receipt += `Service Amount: +${extraAmount.toLocaleString()} Toman\n`;
-        }
-        if (discountAmount > 0) {
-          receipt += `Discount: -${discountAmount.toLocaleString()} Toman\n`;
-        }
-        receipt += `Final Total: ${finalTotal.toLocaleString()} Toman`;
-
-        document.getElementById(`receipt-${key}`).textContent = receipt;
-      }, { onlyOnce: true });
+    // ========== Delete Order ==========
+    window.deleteOrder = async (key) => {
+      if (!confirm("Are you sure you want to delete this order?")) return;
+      try {
+        await remove(ref(db, `pendingOrders/${key}`));
+        alert("Order Deleted!");
+      } catch (err) {
+        console.error("deleteOrder error:", err);
+        alert("Error deleting order");
+      }
     };
 
-    window.settleOrder = (key) => {
-      const extraTitle = document.getElementById(`extraTitle-${key}`).value.trim();
-      const extraAmount = parseInt(document.getElementById(`extraAmount-${key}`).value) || 0;
-      const discountAmount = parseInt(document.getElementById(`discountAmount-${key}`).value) || 0;
-      const cashAmount = parseInt(document.getElementById(`cashAmount-${key}`).value) || 0;
-      const cardAmount = parseInt(document.getElementById(`cardAmount-${key}`).value) || 0;
-      const name = document.getElementById(`custName-${key}`).value.trim();
-      const mobile = document.getElementById(`custMobile-${key}`).value.trim();
-      const table = document.getElementById(`tableNum-${key}`).value.trim();
+    // ========== Update Receipt (Live preview) ==========
+    window.updateReceipt = async (key) => {
+      try {
+        const snap = await get(ref(db, `pendingOrders/${key}`));
+        const order = snap.val();
+        if (!order) return;
 
-      onValue(ref(db, `pendingOrders/${key}`), snapshot => {
-        const order = snapshot.val();
+        const items = order.items || {};
         let total = 0;
-        Object.values(order.items).forEach(i => {
-          total += i.qty * i.price;
+        Object.values(items).forEach(i => {
+          total += (i.qty || 0) * (i.price || 0);
+        });
+
+        const extraAmount = safeNum(document.getElementById(`extraAmount-${key}`)?.value);
+        const discountAmount = safeNum(document.getElementById(`discountAmount-${key}`)?.value);
+        const finalTotal = total + extraAmount - discountAmount;
+
+        let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date || ''}    Time: ${order.time || ''}\n`;
+        Object.values(items).forEach(i => {
+          receipt += `${i.qty}× ${i.name} - ${((i.qty || 0) * (i.price || 0)).toLocaleString()} Toman\n`;
+        });
+        if (order.customerNote) receipt += `Notes: ${order.customerNote}\n`;
+        receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman\n`;
+        if (extraAmount > 0) receipt += `Service Amount: +${extraAmount.toLocaleString()} Toman\n`;
+        if (discountAmount > 0) receipt += `Discount: -${discountAmount.toLocaleString()} Toman\n`;
+        receipt += `Final Total: ${finalTotal.toLocaleString()} Toman`;
+
+        const el = document.getElementById(`receipt-${key}`);
+        if (el) el.textContent = receipt;
+      } catch (err) {
+        console.error("updateReceipt error:", err);
+      }
+    };
+
+    // ========== Settle Order ==========
+    window.settleOrder = async (key) => {
+      try {
+        const extraTitle = document.getElementById(`extraTitle-${key}`)?.value?.trim() || "";
+        const extraAmount = safeNum(document.getElementById(`extraAmount-${key}`)?.value);
+        const discountAmount = safeNum(document.getElementById(`discountAmount-${key}`)?.value);
+        const cashAmount = safeNum(document.getElementById(`cashAmount-${key}`)?.value);
+        const cardAmount = safeNum(document.getElementById(`cardAmount-${key}`)?.value);
+        const name = document.getElementById(`custName-${key}`)?.value?.trim() || "";
+        const mobile = document.getElementById(`custMobile-${key}`)?.value?.trim() || "";
+        const table = document.getElementById(`tableNum-${key}`)?.value?.trim() || "";
+
+        const snap = await get(ref(db, `pendingOrders/${key}`));
+        const order = snap.val();
+        if (!order) {
+          alert("Order not found!");
+          return;
+        }
+
+        const items = order.items || {};
+        let total = 0;
+        Object.values(items).forEach(i => {
+          total += (i.qty || 0) * (i.price || 0);
         });
         if (extraTitle && extraAmount > 0) total += extraAmount;
         if (discountAmount > 0) total -= discountAmount;
 
-        let receipt = `🧾 Restaurant Invoice\n----------------------\nDate: ${order.date}    Time: ${order.time}\n`;
+        let receipt = `🧾 Restaurant Invoice\n----------------------\nDate: ${order.date || ''}    Time: ${order.time || ''}\n`;
         if (name || mobile || table) {
           receipt += `Name: ${name || "-"}   Mobile: ${mobile || "-"}   Table: ${table || "-"}\n`;
         }
-        if (order.customerNote) {
-          receipt += `Customer Note: ${order.customerNote}\n`;
-        }
+        if (order.customerNote) receipt += `Customer Note: ${order.customerNote}\n`;
         receipt += `----------------------\n`;
-        Object.values(order.items).forEach(i => {
-          receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString()} Toman\n`;
+        Object.values(items).forEach(i => {
+          receipt += `${i.qty}× ${i.name} - ${((i.qty || 0) * (i.price || 0)).toLocaleString()} Toman\n`;
         });
         if (extraTitle && extraAmount > 0) {
           receipt += `1× ${extraTitle} - ${extraAmount.toLocaleString()} Toman\n`;
         }
-        if (discountAmount > 0) {
-          receipt += `Discount -${discountAmount.toLocaleString()} Toman\n`;
-        }
-        if (cashAmount > 0) {
-          receipt += `Cash Received - ${cashAmount.toLocaleString()} Toman\n`;
-        }
-        if (cardAmount > 0) {
-          receipt += `Card Received - ${cardAmount.toLocaleString()} Toman\n`;
-        }
+        if (discountAmount > 0) receipt += `Discount -${discountAmount.toLocaleString()} Toman\n`;
+        if (cashAmount > 0) receipt += `Cash Received - ${cashAmount.toLocaleString()} Toman\n`;
+        if (cardAmount > 0) receipt += `Card Received - ${cardAmount.toLocaleString()} Toman\n`;
         receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman`;
 
-        push(ordersRef, {
-          date: order.date,
-          time: order.time,
+        await push(ordersRef, {
+          date: order.date || "",
+          time: order.time || "",
           name,
           mobile,
           table,
           receipt,
-          items: order.items,
-          customerNote: order.customerNote,
-          extra: extraTitle && extraAmount > 0 ? { title: extraTitle, amount: extraAmount } : null,
+          items,
+          customerNote: order.customerNote || "",
+          extra: (extraTitle && extraAmount > 0) ? { title: extraTitle, amount: extraAmount } : null,
           discount: discountAmount,
           cashAmount,
           cardAmount,
           status: "settled"
         });
 
-        remove(ref(db, `pendingOrders/${key}`));
+        await remove(ref(db, `pendingOrders/${key}`));
         alert("Invoice Settled!");
-      }, { onlyOnce: true });
+      } catch (err) {
+        console.error("settleOrder error:", err);
+        alert("Error settling order");
+      }
     };
 
-    onValue(pendingOrdersRef, snapshot => {
-      const data = snapshot.val() || {};
-      if (Object.keys(data).length > Object.keys(previousOrders).length) {
-        const newOrderKeys = Object.keys(data).filter(key => !previousOrders[key]);
-        if (newOrderKeys.length > 0) {
-          notificationSound.play().catch(err => console.log("Error playing sound:", err));
+    // ========== Main Realtime Listener ==========
+    onValue(pendingOrdersRef, (snapshot) => {
+      try {
+        const data = snapshot.val() || {};
+        const currentKeys = Object.keys(data);
+        const prevKeys = Object.keys(previousOrders);
+
+        if (currentKeys.length > prevKeys.length) {
+          const newOrderKeys = currentKeys.filter(k => !previousOrders[k]);
+          if (newOrderKeys.length > 0) {
+            notificationSound.play().catch(() => {});
+          }
         }
+        previousOrders = { ...data };
+        renderOrders(data);
+      } catch (err) {
+        console.error("onValue error:", err);
+        ordersDiv.innerHTML = `<div class="error-msg">Connection error. Trying to reconnect...</div>`;
       }
-      previousOrders = { ...data };
-      renderOrders(data);
+    }, (error) => {
+      console.error("Firebase listener error:", error);
+      ordersDiv.innerHTML = `<div class="error-msg">Failed to load orders. Please check your connection and refresh.</div>`;
     });
 
+    // ========== Reports ==========
     reportBtn.onclick = () => {
       reportModal.classList.add("active");
       populateDateFilter();
@@ -511,147 +600,144 @@
       }
     };
 
-    function populateDateFilter() {
-      onValue(ordersRef, (snapshot) => {
-        const orders = snapshot.val() || {};
+    async function populateDateFilter() {
+      try {
+        const snap = await get(ordersRef);
+        const orders = snap.val() || {};
         const dates = new Set();
         Object.values(orders).forEach(order => {
-          if (order.date) dates.add(order.date);
+          if (order?.date) dates.add(order.date);
         });
         dateFilter.innerHTML = `<option value="">All Dates</option>`;
-        Array.from(dates).sort().forEach(date => {
+        Array.from(dates).sort().reverse().forEach(date => {
           const option = document.createElement("option");
           option.value = date;
           option.textContent = date;
           dateFilter.appendChild(option);
         });
-      }, { onlyOnce: true });
+      } catch (err) {
+        console.error("populateDateFilter error:", err);
+      }
     }
 
-    function renderReport() {
-      onValue(ordersRef, (snapshot) => {
-        const orders = snapshot.val() || {};
-        const selectedDates = Array.from(dateFilter.selectedOptions).map(option => option.value).filter(date => date !== "");
+    async function renderReport() {
+      try {
+        reportContent.innerHTML = "<div class='loading'>Loading report...</div>";
+        const snap = await get(ordersRef);
+        const orders = snap.val() || {};
+        const selectedDates = Array.from(dateFilter.selectedOptions)
+          .map(opt => opt.value)
+          .filter(d => d !== "");
+
         reportContent.innerHTML = "";
         let totalAmount = 0;
 
         const ordersByDate = {};
         Object.entries(orders).forEach(([key, order]) => {
-          if (!ordersByDate[order.date]) {
-            ordersByDate[order.date] = [];
-          }
+          if (!order?.date) return;
+          if (!ordersByDate[order.date]) ordersByDate[order.date] = [];
           ordersByDate[order.date].push({ key, ...order });
         });
 
-        if (selectedDates.length > 0) {
-          selectedDates.forEach(date => {
-            const filteredOrders = ordersByDate[date] || [];
-            let dateTotal = 0;
-            filteredOrders.forEach(order => {
-              const total = Object.values(order.items).reduce((sum, item) => sum + (item.price * item.qty), 0) +
-                            (order.extra?.amount || 0) - (order.discount || 0);
-              dateTotal += total;
+        const datesToShow = selectedDates.length > 0
+          ? selectedDates
+          : Object.keys(ordersByDate).sort().reverse();
 
-              const div = document.createElement("div");
-              div.className = "report-item";
-              div.innerHTML = `
-                <pre>${order.receipt}</pre>
-                <button class="delete-btn" onclick="deleteReportOrder('${order.key}')">Delete</button>
-              `;
-              reportContent.appendChild(div);
-            });
+        datesToShow.forEach(date => {
+          const filteredOrders = ordersByDate[date] || [];
+          let dateTotal = 0;
 
-            const dateTotalDiv = document.createElement("div");
-            dateTotalDiv.className = "total-report";
-            dateTotalDiv.textContent = `Total for ${date}: ${dateTotal.toLocaleString()} Toman`;
-            reportContent.appendChild(dateTotalDiv);
-            totalAmount += dateTotal;
+          filteredOrders.forEach(order => {
+            const items = order.items || {};
+            const total = Object.values(items).reduce((sum, item) => sum + ((item.price || 0) * (item.qty || 0)), 0)
+                        + (order.extra?.amount || 0)
+                        - (order.discount || 0);
+            dateTotal += total;
+
+            const div = document.createElement("div");
+            div.className = "report-item";
+            div.innerHTML = `
+              <pre>${order.receipt || 'No receipt'}</pre>
+              <button class="delete-btn" onclick="deleteReportOrder('${order.key}')">Delete</button>
+            `;
+            reportContent.appendChild(div);
           });
 
-          const totalDiv = document.createElement("div");
-          totalDiv.className = "total-report";
-          totalDiv.textContent = `Total Invoices for Selected Dates: ${totalAmount.toLocaleString()} Toman`;
-          reportContent.appendChild(totalDiv);
-        } else {
-          Object.entries(ordersByDate).sort().forEach(([date, orders]) => {
-            let dateTotal = 0;
-            orders.forEach(order => {
-              const total = Object.values(order.items).reduce((sum, item) => sum + (item.price * item.qty), 0) +
-                            (order.extra?.amount || 0) - (order.discount || 0);
-              dateTotal += total;
+          const dateTotalDiv = document.createElement("div");
+          dateTotalDiv.className = "total-report";
+          dateTotalDiv.textContent = `Total for ${date}: ${dateTotal.toLocaleString()} Toman`;
+          reportContent.appendChild(dateTotalDiv);
+          totalAmount += dateTotal;
+        });
 
-              const div = document.createElement("div");
-              div.className = "report-item";
-              div.innerHTML = `
-                <pre>${order.receipt}</pre>
-                <button class="delete-btn" onclick="deleteReportOrder('${order.key}')">Delete</button>
-              `;
-              reportContent.appendChild(div);
-            });
+        const totalDiv = document.createElement("div");
+        totalDiv.className = "total-report";
+        totalDiv.textContent = selectedDates.length > 0
+          ? `Total Invoices for Selected Dates: ${totalAmount.toLocaleString()} Toman`
+          : `Total Invoices: ${totalAmount.toLocaleString()} Toman`;
+        reportContent.appendChild(totalDiv);
 
-            const dateTotalDiv = document.createElement("div");
-            dateTotalDiv.className = "total-report";
-            dateTotalDiv.textContent = `Total for ${date}: ${dateTotal.toLocaleString()} Toman`;
-            reportContent.appendChild(dateTotalDiv);
-            totalAmount += dateTotal;
-          });
-
-          const totalDiv = document.createElement("div");
-          totalDiv.className = "total-report";
-          totalDiv.textContent = `Total Invoices: ${totalAmount.toLocaleString()} Toman`;
-          reportContent.appendChild(totalDiv);
+        if (datesToShow.length === 0) {
+          reportContent.innerHTML = "<p>No invoices found.</p>";
         }
-      }, { onlyOnce: true });
+      } catch (err) {
+        console.error("renderReport error:", err);
+        reportContent.innerHTML = `<div class="error-msg">Error loading report</div>`;
+      }
     }
 
-    function renderItemReport() {
-      onValue(ordersRef, (snapshot) => {
-        const orders = snapshot.val() || {};
+    async function renderItemReport() {
+      try {
+        reportContent.innerHTML = "<div class='loading'>Loading item report...</div>";
+        const snap = await get(ordersRef);
+        const orders = snap.val() || {};
         const itemSales = {};
 
-        // جمع‌آوری تعداد اقلام فروخته‌شده
         Object.values(orders).forEach(order => {
-          Object.values(order.items).forEach(item => {
-            const itemName = item.name;
-            if (!itemSales[itemName]) {
-              itemSales[itemName] = 0;
-            }
-            itemSales[itemName] += item.qty;
+          const items = order?.items || {};
+          Object.values(items).forEach(item => {
+            if (!item?.name) return;
+            itemSales[item.name] = (itemSales[item.name] || 0) + (item.qty || 0);
           });
         });
 
         reportContent.innerHTML = "";
         let totalItemsSold = 0;
 
-        Object.entries(itemSales).forEach(([itemName, qty]) => {
-          totalItemsSold += qty;
-          const div = document.createElement("div");
-          div.className = "report-item";
-          div.innerHTML = `
-            <pre>${itemName}: ${qty} units sold</pre>
-          `;
-          reportContent.appendChild(div);
-        });
+        Object.entries(itemSales)
+          .sort((a, b) => b[1] - a[1])
+          .forEach(([itemName, qty]) => {
+            totalItemsSold += qty;
+            const div = document.createElement("div");
+            div.className = "report-item";
+            div.innerHTML = `<pre>${itemName}: ${qty} units sold</pre>`;
+            reportContent.appendChild(div);
+          });
 
         const totalDiv = document.createElement("div");
         totalDiv.className = "total-report";
         totalDiv.textContent = `Total Items Sold: ${totalItemsSold} units`;
         reportContent.appendChild(totalDiv);
-      }, { onlyOnce: true });
+
+        if (Object.keys(itemSales).length === 0) {
+          reportContent.innerHTML = "<p>No items sold yet.</p>";
+        }
+      } catch (err) {
+        console.error("renderItemReport error:", err);
+        reportContent.innerHTML = `<div class="error-msg">Error loading item report</div>`;
+      }
     }
 
-    window.deleteReportOrder = (key) => {
-      if (confirm("Are you sure you want to delete this invoice?")) {
-        remove(ref(db, `orders/${key}`))
-          .then(() => {
-            populateDateFilter();
-            renderReport();
-            alert("Invoice Deleted!");
-          })
-          .catch((error) => {
-            console.error("Error deleting invoice:", error.message);
-            alert("Error deleting invoice!");
-          });
+    window.deleteReportOrder = async (key) => {
+      if (!confirm("Are you sure you want to delete this invoice?")) return;
+      try {
+        await remove(ref(db, `orders/${key}`));
+        await populateDateFilter();
+        await renderReport();
+        alert("Invoice Deleted!");
+      } catch (err) {
+        console.error("deleteReportOrder error:", err);
+        alert("Error deleting invoice!");
       }
     };
   </script>
