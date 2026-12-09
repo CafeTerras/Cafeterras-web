@@ -1,280 +1,253 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Order Management - Café Terras</title>
+  <title>سفارشات کافه تراس</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: sans-serif;
-      background: #FFC107; /* Yellow Van Gogh */
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      background: #FFC107;
+      margin: 0;
       padding: 16px;
-      padding-bottom: 80px;
+      color: #1A237E;
+      min-height: 100vh;
     }
-
-    .logo {
-      width: 150px;
-      margin: 10px auto;
-      display: block;
-    }
-
-    .title {
+    .header {
       text-align: center;
-      font-size: 24px;
-      font-weight: bold;
-      margin-bottom: 16px;
-      color: #1A237E; /* Dark Blue Van Gogh */
+      margin-bottom: 20px;
     }
-
-    .order-card {
-      background: white;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    .order-card pre {
-      font-size: 14px;
-      white-space: pre-wrap;
-      margin: 0 0 8px 0;
-    }
-
-    button {
-      background: #1A237E; /* Dark Blue */
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      margin: 4px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    .settle-btn {
-      background: #4CAF50; /* Green */
-    }
-
-    .delete-btn {
-      background: #D32F2F; /* Red */
-    }
-
-    .edit-btn {
-      background: #FF9800; /* Orange for edit button */
-    }
-
-    input.customer, textarea.customer {
-      width: 100%;
-      margin-top: 8px;
-      padding: 6px;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      font-size: 14px;
-      box-sizing: border-box;
-    }
-
-    .collapsible {
-      background: #1A237E; /* Dark Blue */
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      margin: 8px 0;
-      cursor: pointer;
-      font-size: 14px;
-      width: 100%;
-      text-align: center;
-    }
-
-    .collapsible-content {
-      display: none;
-      overflow: hidden;
-    }
-
-    .collapsible-content.active {
+    .header img {
+      width: 120px;
       display: block;
+      margin: 0 auto 8px;
     }
-
-    .edit-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 4px 0;
-      gap: 8px;
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #1A237E;
     }
-
-    .edit-item span {
-      flex: 1;
+    .header p {
+      margin: 6px 0 0;
       font-size: 13px;
+      color: #333;
     }
-
-    .edit-item input {
-      width: 60px;
-      padding: 4px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-
-    #reportBtn {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      background: #1A237E;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 20px;
-      cursor: pointer;
-      font-size: 16px;
-      z-index: 10;
-    }
-
-    #itemReportBtn {
-      position: fixed;
-      bottom: 16px;
-      right: 200px;
-      background: #1A237E;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 20px;
-      cursor: pointer;
-      font-size: 16px;
-      z-index: 10;
-    }
-
-    @media (max-width: 480px) {
-      #itemReportBtn {
-        right: 16px;
-        bottom: 70px;
-      }
-    }
-
-    #reportModal {
-      display: none;
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-      width: 90%;
-      max-width: 700px;
-      max-height: 80vh;
-      overflow-y: auto;
-      z-index: 20;
-    }
-
-    #reportModal.active {
-      display: block;
-    }
-
-    #reportHeader {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
       gap: 8px;
+      justify-content: center;
       margin-bottom: 16px;
     }
-
-    #reportHeader h3 {
-      margin: 0;
-      flex: 1 1 100%;
-    }
-
-    #refreshBtn {
-      background: #4CAF50;
-      padding: 8px 16px;
+    .toolbar select, .toolbar button {
+      background: #1A237E;
+      color: #fff;
       border: none;
-      border-radius: 8px;
-      color: white;
-      cursor: pointer;
-    }
-
-    .report-item {
-      margin-bottom: 16px;
-      padding: 12px;
-      background: #f9f9f9;
-      border-radius: 8px;
-    }
-
-    .report-item pre {
-      margin: 0 0 8px 0;
-      white-space: pre-wrap;
+      border-radius: 20px;
+      padding: 8px 16px;
       font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
     }
-
-    .total-report {
-      margin-top: 16px;
+    .toolbar select {
+      min-width: 140px;
+      appearance: none;
+      -webkit-appearance: none;
+      padding-left: 28px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='white' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 10px center;
+    }
+    .toolbar button:hover { opacity: 0.9; }
+    .stats {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: rgba(255,255,255,0.9);
+      border-radius: 12px;
+      padding: 10px 16px;
+      min-width: 100px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(26,35,126,0.1);
+    }
+    .stat .num {
+      font-size: 20px;
       font-weight: bold;
       color: #1A237E;
     }
-
-    #closeModal {
-      background: #D32F2F;
-      padding: 8px 16px;
+    .stat .label {
+      font-size: 11px;
+      color: #555;
+      margin-top: 2px;
+    }
+    .orders {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .order-card {
+      background: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 3px 10px rgba(26,35,126,0.12);
+      border: 1px solid rgba(26,35,126,0.1);
+      position: relative;
+      transition: transform 0.15s;
+    }
+    .order-card:hover { transform: translateY(-2px); }
+    .order-card.pending { border-right: 5px solid #FF9800; }
+    .order-card.confirmed { border-right: 5px solid #4CAF50; }
+    .order-card.cancelled { border-right: 5px solid #D32F2F; opacity: 0.75; }
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .order-id {
+      font-size: 11px;
+      color: #666;
+      word-break: break-all;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .badge.pending { background: #FFF3E0; color: #E65100; }
+    .badge.confirmed { background: #E8F5E9; color: #2E7D32; }
+    .badge.cancelled { background: #FFEBEE; color: #C62828; }
+    .order-meta {
+      font-size: 12px;
+      color: #444;
+      margin-bottom: 8px;
+      line-height: 1.7;
+    }
+    .receipt {
+      background: #FAFAFA;
+      border: 1px dashed #BDBDBD;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      direction: rtl;
+      color: #222;
+      margin-bottom: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .note {
+      font-size: 12px;
+      background: #E3F2FD;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 10px;
+      color: #1565C0;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .actions button {
+      flex: 1;
+      min-width: 80px;
       border: none;
       border-radius: 8px;
-      color: white;
-      cursor: pointer;
-    }
-
-    select {
       padding: 8px;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      font-size: 14px;
-      min-width: 160px;
-      max-height: 150px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      color: #fff;
     }
-
-    #modalBackdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.4);
-      z-index: 19;
+    .btn-confirm { background: #2E7D32; }
+    .btn-cancel { background: #C62828; }
+    .btn-delete { background: #546E7A; }
+    .actions button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
-
-    #modalBackdrop.active {
-      display: block;
-    }
-
-    .no-orders {
+    .empty {
       text-align: center;
-      color: #1A237E;
-      font-size: 16px;
-      margin-top: 40px;
+      padding: 40px 20px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 12px;
+      max-width: 400px;
+      margin: 30px auto;
+      font-size: 15px;
+      color: #555;
+    }
+    #notification {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4CAF50;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 100;
+      font-size: 14px;
+    }
+    #notification.error { background: #D32F2F; }
+    .loading {
+      text-align: center;
+      padding: 30px;
+      font-size: 14px;
+      color: #333;
+    }
+    @media (max-width: 480px) {
+      .orders { grid-template-columns: 1fr; }
+      body { padding: 12px; }
     }
   </style>
 </head>
 <body>
-  <img src="https://i.ibb.co/xKwdZWkq/logo.png" alt="Café Terras Logo" class="logo">
-  <div class="title">Order Management - Café Terras</div>
-  <div id="orders"><p class="no-orders" id="loadingMsg">Loading orders…</p></div>
-  <audio id="notificationSound" preload="auto">
-    <source src="https://www.soundjay.com/buttons/beep-01a.mp3" type="audio/mpeg">
-  </audio>
-  <button id="reportBtn">Invoices Report</button>
-  <button id="itemReportBtn">Item Report</button>
-
-  <div id="modalBackdrop"></div>
-  <div id="reportModal">
-    <div id="reportHeader">
-      <h3 id="reportTitle">Invoice Report</h3>
-      <select id="dateFilter" multiple size="4"></select>
-      <button id="refreshBtn">Refresh</button>
-      <button id="closeModal">Close</button>
-    </div>
-    <div id="reportContent"></div>
+  <div class="header">
+    <img src="https://i.ibb.co/xKwdZWkq/logo.png" alt="لوگوی کافه تراس" />
+    <h1>سفارشات کافه تراس</h1>
+    <p>نمایش زنده فاکتورها و سفارش‌های ثبت‌شده</p>
   </div>
+
+  <div class="toolbar">
+    <select id="statusFilter">
+      <option value="all">همه وضعیت‌ها</option>
+      <option value="pending">در انتظار</option>
+      <option value="confirmed">تأیید شده</option>
+      <option value="cancelled">لغو شده</option>
+    </select>
+    <button type="button" id="refreshBtn">به‌روزرسانی</button>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat"><div class="num" id="statAll">0</div><div class="label">کل</div></div>
+    <div class="stat"><div class="num" id="statPending">0</div><div class="label">در انتظار</div></div>
+    <div class="stat"><div class="num" id="statConfirmed">0</div><div class="label">تأیید شده</div></div>
+    <div class="stat"><div class="num" id="statCancelled">0</div><div class="label">لغو شده</div></div>
+  </div>
+
+  <div id="ordersContainer" class="orders">
+    <div class="loading">در حال بارگذاری سفارش‌ها...</div>
+  </div>
+
+  <div id="notification"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getDatabase, ref, onValue, update, remove, push, get } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { getDatabase, ref, onValue, update, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
@@ -288,684 +261,156 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    const pendingOrdersRef = ref(db, 'pendingOrders');
-    const ordersRef = ref(db, 'orders');
+    const pendingOrdersRef = ref(db, "pendingOrders");
 
-    const ordersDiv = document.getElementById("orders");
-    const notificationSound = document.getElementById("notificationSound");
-    const reportBtn = document.getElementById("reportBtn");
-    const itemReportBtn = document.getElementById("itemReportBtn");
-    const reportModal = document.getElementById("reportModal");
-    const modalBackdrop = document.getElementById("modalBackdrop");
-    const reportContent = document.getElementById("reportContent");
-    const reportTitle = document.getElementById("reportTitle");
-    const refreshBtn = document.getElementById("refreshBtn");
-    const closeModalBtn = document.getElementById("closeModal");
-    const dateFilter = document.getElementById("dateFilter");
+    let orders = {};
+    let currentFilter = "all";
 
-    let previousOrderKeys = new Set();
-    let firebaseReady = false;
+    const container = document.getElementById("ordersContainer");
+    const statusFilter = document.getElementById("statusFilter");
+    const notification = document.getElementById("notification");
 
-    function showFatalError(msg) {
-      ordersDiv.innerHTML = `<p class="no-orders" style="color:#D32F2F;white-space:pre-wrap;">${msg}</p>`;
+    function showNotification(msg, isError = false) {
+      notification.textContent = msg;
+      notification.className = isError ? "error" : "";
+      notification.style.display = "block";
+      setTimeout(() => { notification.style.display = "none"; }, 2800);
     }
 
-    let currentReportMode = 'invoice'; // 'invoice' | 'item'
-    // Preserve UI state across re-renders
-    const uiState = {
-      openEdit: new Set(),
-      openDetails: new Set(),
-      formValues: {} // key -> { custName, custMobile, ... }
-    };
-
-    function saveFormState(key) {
-      const fields = ['custName', 'custMobile', 'tableNum', 'extraTitle', 'extraAmount', 'discountAmount', 'cashAmount', 'cardAmount'];
-      const values = {};
-      fields.forEach(f => {
-        const el = document.getElementById(`${f}-${key}`);
-        if (el) values[f] = el.value;
-      });
-      // also save qty inputs if edit is open
-      const qtyInputs = document.querySelectorAll(`[id^="qty-${key}-"]`);
-      values.qtys = {};
-      qtyInputs.forEach(inp => {
-        const itemKey = inp.id.replace(`qty-${key}-`, '');
-        values.qtys[itemKey] = inp.value;
-      });
-      const noteEl = document.getElementById(`customerNote-${key}`);
-      if (noteEl) values.customerNote = noteEl.value;
-      uiState.formValues[key] = values;
+    function statusLabel(status) {
+      if (status === "confirmed") return "تأیید شده";
+      if (status === "cancelled") return "لغو شده";
+      return "در انتظار";
     }
 
-    function restoreFormState(key) {
-      const values = uiState.formValues[key];
-      if (!values) return;
-      const fields = ['custName', 'custMobile', 'tableNum', 'extraTitle', 'extraAmount', 'discountAmount', 'cashAmount', 'cardAmount'];
-      fields.forEach(f => {
-        const el = document.getElementById(`${f}-${key}`);
-        if (el && values[f] !== undefined) el.value = values[f];
-      });
-      if (values.qtys) {
-        Object.entries(values.qtys).forEach(([itemKey, val]) => {
-          const el = document.getElementById(`qty-${key}-${itemKey}`);
-          if (el) el.value = val;
+    function updateStats() {
+      const list = Object.values(orders);
+      document.getElementById("statAll").textContent = list.length;
+      document.getElementById("statPending").textContent = list.filter(o => (o.status || "pending") === "pending").length;
+      document.getElementById("statConfirmed").textContent = list.filter(o => o.status === "confirmed").length;
+      document.getElementById("statCancelled").textContent = list.filter(o => o.status === "cancelled").length;
+    }
+
+    function renderOrders() {
+      updateStats();
+      const entries = Object.entries(orders)
+        .filter(([_, o]) => currentFilter === "all" || (o.status || "pending") === currentFilter)
+        .sort((a, b) => {
+          // newest first: prefer Firebase push key order (lexicographic reverse works for push ids)
+          return b[0].localeCompare(a[0]);
         });
-      }
-      const noteEl = document.getElementById(`customerNote-${key}`);
-      if (noteEl && values.customerNote !== undefined) noteEl.value = values.customerNote;
-    }
 
-    function calcItemsTotal(items) {
-      if (!items || typeof items !== 'object') return 0;
-      return Object.values(items).reduce((sum, item) => {
-        const price = Number(item.price) || 0;
-        const qty = Number(item.qty) || 0;
-        return sum + price * qty;
-      }, 0);
-    }
-
-    function buildReceipt(order, options = {}) {
-      const { extraTitle, extraAmount = 0, discountAmount = 0, cashAmount = 0, cardAmount = 0,
-              name, mobile, table, finalTotal } = options;
-      const items = order.items || {};
-      const itemsTotal = calcItemsTotal(items);
-
-      let receipt = `🧾 Restaurant Invoice\n----------------------\nDate: ${order.date || '-'}    Time: ${order.time || '-'}\n`;
-      if (name || mobile || table) {
-        receipt += `Name: ${name || '-'}   Mobile: ${mobile || '-'}   Table: ${table || '-'}\n`;
-      }
-      if (order.customerNote) {
-        receipt += `Customer Note: ${order.customerNote}\n`;
-      }
-      receipt += `----------------------\n`;
-      Object.values(items).forEach(i => {
-        const lineTotal = (Number(i.qty) || 0) * (Number(i.price) || 0);
-        receipt += `${i.qty}× ${i.name} - ${lineTotal.toLocaleString()} Toman\n`;
-      });
-      if (extraTitle && extraAmount > 0) {
-        receipt += `1× ${extraTitle} - ${extraAmount.toLocaleString()} Toman\n`;
-      }
-      if (discountAmount > 0) {
-        receipt += `Discount -${discountAmount.toLocaleString()} Toman\n`;
-      }
-      if (cashAmount > 0) {
-        receipt += `Cash Received - ${cashAmount.toLocaleString()} Toman\n`;
-      }
-      if (cardAmount > 0) {
-        receipt += `Card Received - ${cardAmount.toLocaleString()} Toman\n`;
-      }
-      const total = finalTotal !== undefined ? finalTotal : (itemsTotal + (extraAmount || 0) - (discountAmount || 0));
-      receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman`;
-      return receipt;
-    }
-
-    function rebuildPendingReceipt(order) {
-      const items = order.items || {};
-      const total = calcItemsTotal(items);
-      let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date || '-'}    Time: ${order.time || '-'}\n`;
-      Object.values(items).forEach(i => {
-        const lineTotal = (Number(i.qty) || 0) * (Number(i.price) || 0);
-        receipt += `${i.qty}× ${i.name} - ${lineTotal.toLocaleString()} Toman\n`;
-      });
-      if (order.customerNote) {
-        receipt += `Notes: ${order.customerNote}\n`;
-      }
-      receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman`;
-      return receipt;
-    }
-
-    function renderOrders(data) {
-      // Save current form values before destroying DOM
-      Object.keys(uiState.formValues).forEach(key => {
-        if (document.getElementById(`details-${key}`) || document.getElementById(`edit-${key}`)) {
-          saveFormState(key);
-        }
-      });
-      // Also capture any currently open panels
-      document.querySelectorAll('.collapsible-content.active').forEach(el => {
-        if (el.id.startsWith('edit-')) uiState.openEdit.add(el.id.replace('edit-', ''));
-        if (el.id.startsWith('details-')) uiState.openDetails.add(el.id.replace('details-', ''));
-      });
-
-      ordersDiv.innerHTML = "";
-      if (!data || !Object.keys(data).length) {
-        ordersDiv.innerHTML = '<p class="no-orders">No pending order found!</p>';
+      if (!entries.length) {
+        container.innerHTML = `<div class="empty">هیچ سفارشی${currentFilter !== "all" ? " با این وضعیت" : ""} یافت نشد.</div>`;
         return;
       }
 
-      // Sort newest first
-      const entries = Object.entries(data).sort((a, b) => {
-        const ta = (a[1].date || '') + (a[1].time || '');
-        const tb = (b[1].date || '') + (b[1].time || '');
-        return tb.localeCompare(ta);
-      });
-
+      container.innerHTML = "";
       entries.forEach(([key, order]) => {
-        if (!order) return;
-        const items = order.items || {};
+        const status = order.status || "pending";
         const card = document.createElement("div");
-        card.className = "order-card";
-        card.dataset.key = key;
+        card.className = `order-card ${status}`;
 
-        const canEdit = order.status !== "confirmed" && order.status !== "settled";
+        const receiptText = order.receipt || buildReceiptFromItems(order);
+        const noteHtml = order.customerNote
+          ? `<div class="note">یادداشت مشتری: ${escapeHtml(order.customerNote)}</div>`
+          : "";
+
+        const canConfirm = status === "pending";
+        const canCancel = status === "pending" || status === "confirmed";
 
         card.innerHTML = `
-          <pre id="receipt-${key}">${order.receipt || ''}</pre>
-          ${canEdit ? `
-            <button class="edit-btn" data-action="toggleEdit" data-key="${key}">Edit Order</button>
-            <div class="collapsible-content" id="edit-${key}">
-              <h4>Edit Order</h4>
-              <div id="editItems-${key}"></div>
-              <textarea class="customer" id="customerNote-${key}" placeholder="Customer Note">${order.customerNote || ""}</textarea>
-              <button data-action="saveEdit" data-key="${key}">Save Changes</button>
-            </div>
-          ` : ""}
-          <button class="delete-btn" data-action="deleteOrder" data-key="${key}">Delete Order</button>
-          <button class="collapsible" data-action="toggleDetails" data-key="${key}">Enter Settlement Details</button>
-          <div class="collapsible-content" id="details-${key}">
-            <input type="text" class="customer" id="custName-${key}" placeholder="Customer Name (Optional)" />
-            <input type="text" class="customer" id="custMobile-${key}" placeholder="Mobile Number (Optional)" />
-            <input type="text" class="customer" id="tableNum-${key}" placeholder="Table Number (Optional)" />
-            <hr>
-            <input type="text" class="customer" id="extraTitle-${key}" placeholder="Extra Service Title (Optional)" />
-            <input type="number" class="customer" id="extraAmount-${key}" placeholder="Service Amount (Toman)" min="0" />
-            <input type="number" class="customer" id="discountAmount-${key}" placeholder="Discount (Toman)" min="0" />
-            <input type="number" class="customer" id="cashAmount-${key}" placeholder="Cash Received (Toman)" min="0" />
-            <input type="number" class="customer" id="cardAmount-${key}" placeholder="Card Received (Toman)" min="0" />
-            <button class="settle-btn" data-action="settleOrder" data-key="${key}">Confirm Settlement</button>
+          <div class="order-top">
+            <span class="order-id">کد: ${key.slice(-8)}</span>
+            <span class="badge ${status}">${statusLabel(status)}</span>
+          </div>
+          <div class="order-meta">
+            📅 ${escapeHtml(order.date || "—")} &nbsp;|&nbsp; 🕐 ${escapeHtml(order.time || "—")}
+          </div>
+          <div class="receipt">${escapeHtml(receiptText)}</div>
+          ${noteHtml}
+          <div class="actions">
+            <button class="btn-confirm" data-key="${key}" data-action="confirm" ${canConfirm ? "" : "disabled"}>تأیید</button>
+            <button class="btn-cancel" data-key="${key}" data-action="cancel" ${canCancel ? "" : "disabled"}>لغو</button>
+            <button class="btn-delete" data-key="${key}" data-action="delete">حذف</button>
           </div>
         `;
-        ordersDiv.appendChild(card);
+        container.appendChild(card);
+      });
 
-        if (canEdit) {
-          const editItemsDiv = document.getElementById(`editItems-${key}`);
-          Object.entries(items).forEach(([itemKey, item]) => {
-            if (!item) return;
-            const itemDiv = document.createElement("div");
-            itemDiv.className = "edit-item";
-            itemDiv.innerHTML = `
-              <span>${item.name || 'Item'} (${(Number(item.price) || 0).toLocaleString()} Toman)</span>
-              <input type="number" min="0" value="${item.qty || 0}" id="qty-${key}-${itemKey}">
-              <button data-action="removeItem" data-key="${key}" data-item="${itemKey}">Delete</button>
-            `;
-            editItemsDiv.appendChild(itemDiv);
-          });
-        }
-
-        // Restore open state
-        if (uiState.openEdit.has(key)) {
-          const editEl = document.getElementById(`edit-${key}`);
-          if (editEl) {
-            editEl.classList.add('active');
-            const btn = card.querySelector('[data-action="toggleEdit"]');
-            if (btn) btn.textContent = 'Hide Edit';
-          }
-        }
-        if (uiState.openDetails.has(key)) {
-          const detailsEl = document.getElementById(`details-${key}`);
-          if (detailsEl) {
-            detailsEl.classList.add('active');
-            const btn = card.querySelector('[data-action="toggleDetails"]');
-            if (btn) btn.textContent = 'Hide Details';
-          }
-        }
-
-        // Restore form values
-        restoreFormState(key);
-
-        // Live update receipt when extra/discount change
-        const extraInput = document.getElementById(`extraAmount-${key}`);
-        const discountInput = document.getElementById(`discountAmount-${key}`);
-        if (extraInput) extraInput.addEventListener('input', () => previewReceipt(key));
-        if (discountInput) discountInput.addEventListener('input', () => previewReceipt(key));
+      container.querySelectorAll(".actions button").forEach(btn => {
+        btn.addEventListener("click", onActionClick);
       });
     }
 
-    async function previewReceipt(key) {
-      try {
-        const snap = await get(ref(db, `pendingOrders/${key}`));
-        const order = snap.val();
-        if (!order) return;
-        const extraAmount = parseInt(document.getElementById(`extraAmount-${key}`)?.value) || 0;
-        const discountAmount = parseInt(document.getElementById(`discountAmount-${key}`)?.value) || 0;
-        const itemsTotal = calcItemsTotal(order.items);
-        const finalTotal = itemsTotal + extraAmount - discountAmount;
-
-        let receipt = `🧾 Customer Order\n----------------------\nDate: ${order.date || '-'}    Time: ${order.time || '-'}\n`;
-        Object.values(order.items || {}).forEach(i => {
-          receipt += `${i.qty}× ${i.name} - ${((i.qty || 0) * (i.price || 0)).toLocaleString()} Toman\n`;
-        });
-        if (order.customerNote) receipt += `Notes: ${order.customerNote}\n`;
-        receipt += `----------------------\nTotal: ${itemsTotal.toLocaleString()} Toman\n`;
-        if (extraAmount > 0) receipt += `Service Amount: +${extraAmount.toLocaleString()} Toman\n`;
-        if (discountAmount > 0) receipt += `Discount: -${discountAmount.toLocaleString()} Toman\n`;
-        receipt += `Final Total: ${finalTotal.toLocaleString()} Toman`;
-
-        const pre = document.getElementById(`receipt-${key}`);
-        if (pre) pre.textContent = receipt;
-      } catch (err) {
-        console.error('previewReceipt error:', err);
-      }
+    function buildReceiptFromItems(order) {
+      if (!order.items) return "رسیدی ثبت نشده.";
+      let total = 0;
+      let lines = [];
+      Object.values(order.items).forEach(i => {
+        const lineTotal = (i.qty || 0) * (i.price || 0);
+        total += lineTotal;
+        lines.push(`${i.qty}× ${i.name} - ${lineTotal.toLocaleString("fa-IR")} تومان`);
+      });
+      return lines.join("\n") + `\n----------------------\nمجموع: ${total.toLocaleString("fa-IR")} تومان`;
     }
 
-    // Event delegation for all card actions
-    ordersDiv.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-action]');
-      if (!btn) return;
-      const action = btn.dataset.action;
-      const key = btn.dataset.key;
-      const itemKey = btn.dataset.item;
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
-      if (action === 'toggleEdit') {
-        const editForm = document.getElementById(`edit-${key}`);
-        if (!editForm) return;
-        const isActive = editForm.classList.toggle('active');
-        btn.textContent = isActive ? 'Hide Edit' : 'Edit Order';
-        if (isActive) uiState.openEdit.add(key);
-        else uiState.openEdit.delete(key);
-      }
+    function onActionClick(e) {
+      const key = e.currentTarget.dataset.key;
+      const action = e.currentTarget.dataset.action;
+      if (!key || !action) return;
 
-      if (action === 'toggleDetails') {
-        const content = document.getElementById(`details-${key}`);
-        if (!content) return;
-        const isActive = content.classList.toggle('active');
-        btn.textContent = isActive ? 'Hide Details' : 'Enter Settlement Details';
-        if (isActive) uiState.openDetails.add(key);
-        else uiState.openDetails.delete(key);
-      }
-
-      if (action === 'removeItem') {
-        await removeItem(key, itemKey);
-      }
-
-      if (action === 'saveEdit') {
-        await saveEdit(key);
-      }
-
-      if (action === 'deleteOrder') {
-        if (confirm('Are you sure you want to delete this order?')) {
-          try {
-            await remove(ref(db, `pendingOrders/${key}`));
-            delete uiState.formValues[key];
-            uiState.openEdit.delete(key);
-            uiState.openDetails.delete(key);
-          } catch (err) {
+      if (action === "confirm") {
+        update(ref(db, `pendingOrders/${key}`), { status: "confirmed" })
+          .then(() => showNotification("سفارش تأیید شد."))
+          .catch(err => {
             console.error(err);
-            alert('Error deleting order!');
-          }
-        }
+            showNotification("خطا در تأیید سفارش", true);
+          });
+      } else if (action === "cancel") {
+        if (!confirm("آیا از لغو این سفارش مطمئن هستید؟")) return;
+        update(ref(db, `pendingOrders/${key}`), { status: "cancelled" })
+          .then(() => showNotification("سفارش لغو شد."))
+          .catch(err => {
+            console.error(err);
+            showNotification("خطا در لغو سفارش", true);
+          });
+      } else if (action === "delete") {
+        if (!confirm("سفارش برای همیشه حذف شود؟")) return;
+        remove(ref(db, `pendingOrders/${key}`))
+          .then(() => showNotification("سفارش حذف شد."))
+          .catch(err => {
+            console.error(err);
+            showNotification("خطا در حذف سفارش", true);
+          });
       }
+    }
 
-      if (action === 'settleOrder') {
-        await settleOrder(key);
-      }
+    statusFilter.addEventListener("change", () => {
+      currentFilter = statusFilter.value;
+      renderOrders();
     });
 
-    async function removeItem(orderKey, itemKey) {
-      try {
-        const snap = await get(ref(db, `pendingOrders/${orderKey}`));
-        const order = snap.val();
-        if (!order || !order.items || !order.items[itemKey]) return;
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      renderOrders();
+      showNotification("لیست به‌روز شد.");
+    });
 
-        const newItems = { ...order.items };
-        delete newItems[itemKey];
-
-        if (Object.keys(newItems).length === 0) {
-          await remove(ref(db, `pendingOrders/${orderKey}`));
-          delete uiState.formValues[orderKey];
-          uiState.openEdit.delete(orderKey);
-          uiState.openDetails.delete(orderKey);
-        } else {
-          const updatedOrder = { ...order, items: newItems };
-          updatedOrder.receipt = rebuildPendingReceipt(updatedOrder);
-          await update(ref(db, `pendingOrders/${orderKey}`), {
-            items: newItems,
-            receipt: updatedOrder.receipt
-          });
-        }
-      } catch (err) {
-        console.error('removeItem error:', err);
-        alert('Error removing item!');
-      }
-    }
-
-    async function saveEdit(key) {
-      try {
-        const snap = await get(ref(db, `pendingOrders/${key}`));
-        const order = snap.val();
-        if (!order) {
-          alert('Order not found!');
-          return;
-        }
-
-        const newItems = {};
-        Object.keys(order.items || {}).forEach(itemKey => {
-          const qtyEl = document.getElementById(`qty-${key}-${itemKey}`);
-          const qty = parseInt(qtyEl?.value) || 0;
-          if (qty > 0) {
-            newItems[itemKey] = { ...order.items[itemKey], qty };
-          }
-        });
-
-        const customerNote = (document.getElementById(`customerNote-${key}`)?.value || '').trim();
-        const updatedOrder = { ...order, items: newItems, customerNote };
-        const receipt = rebuildPendingReceipt(updatedOrder);
-
-        if (Object.keys(newItems).length === 0) {
-          await remove(ref(db, `pendingOrders/${key}`));
-          delete uiState.formValues[key];
-          uiState.openEdit.delete(key);
-          uiState.openDetails.delete(key);
-        } else {
-          await update(ref(db, `pendingOrders/${key}`), {
-            items: newItems,
-            customerNote,
-            receipt
-          });
-          uiState.openEdit.add(key);
-        }
-        alert('Changes Saved!');
-      } catch (err) {
-        console.error('saveEdit error:', err);
-        alert('Error saving changes!');
-      }
-    }
-
-    async function settleOrder(key) {
-      try {
-        const extraTitle = (document.getElementById(`extraTitle-${key}`)?.value || '').trim();
-        const extraAmount = parseInt(document.getElementById(`extraAmount-${key}`)?.value) || 0;
-        const discountAmount = parseInt(document.getElementById(`discountAmount-${key}`)?.value) || 0;
-        const cashAmount = parseInt(document.getElementById(`cashAmount-${key}`)?.value) || 0;
-        const cardAmount = parseInt(document.getElementById(`cardAmount-${key}`)?.value) || 0;
-        const name = (document.getElementById(`custName-${key}`)?.value || '').trim();
-        const mobile = (document.getElementById(`custMobile-${key}`)?.value || '').trim();
-        const table = (document.getElementById(`tableNum-${key}`)?.value || '').trim();
-
-        const snap = await get(ref(db, `pendingOrders/${key}`));
-        const order = snap.val();
-        if (!order) {
-          alert('Order not found (maybe already settled or deleted)!');
-          return;
-        }
-
-        const itemsTotal = calcItemsTotal(order.items);
-        let total = itemsTotal;
-        if (extraTitle && extraAmount > 0) total += extraAmount;
-        if (discountAmount > 0) total -= discountAmount;
-        if (total < 0) total = 0;
-
-        const receipt = buildReceipt(order, {
-          extraTitle, extraAmount, discountAmount, cashAmount, cardAmount,
-          name, mobile, table, finalTotal: total
-        });
-
-        await push(ordersRef, {
-          date: order.date,
-          time: order.time,
-          name,
-          mobile,
-          table,
-          receipt,
-          items: order.items || {},
-          customerNote: order.customerNote || '',
-          extra: (extraTitle && extraAmount > 0) ? { title: extraTitle, amount: extraAmount } : null,
-          discount: discountAmount,
-          cashAmount,
-          cardAmount,
-          status: 'settled',
-          settledAt: new Date().toISOString()
-        });
-
-        await remove(ref(db, `pendingOrders/${key}`));
-        delete uiState.formValues[key];
-        uiState.openEdit.delete(key);
-        uiState.openDetails.delete(key);
-        alert('Invoice Settled!');
-      } catch (err) {
-        console.error('settleOrder error:', err);
-        alert('Error settling order! Check console.');
-      }
-    }
-
-    // Live listener for pending orders
-    onValue(pendingOrdersRef, snapshot => {
-      firebaseReady = true;
-      const data = snapshot.val() || {};
-      const currentKeys = new Set(Object.keys(data));
-
-      // Detect truly new orders
-      let hasNew = false;
-      currentKeys.forEach(k => {
-        if (!previousOrderKeys.has(k)) hasNew = true;
-      });
-      if (hasNew && previousOrderKeys.size > 0) {
-        // only play if we already had some state (avoid sound on first load)
-        notificationSound.play().catch(() => {});
-      }
-      previousOrderKeys = currentKeys;
-
-      // Clean uiState for removed keys
-      Object.keys(uiState.formValues).forEach(k => {
-        if (!currentKeys.has(k)) {
-          delete uiState.formValues[k];
-          uiState.openEdit.delete(k);
-          uiState.openDetails.delete(k);
-        }
-      });
-
-      renderOrders(data);
+    onValue(pendingOrdersRef, (snapshot) => {
+      orders = snapshot.val() || {};
+      renderOrders();
     }, (error) => {
-      console.error('Firebase pendingOrders error:', error);
-      showFatalError('Cannot load orders from Firebase.\n' + (error && error.message ? error.message : error) + '\n\nTips:\n• Open this page via a local web server (not file://)\n• Check internet / Firebase rules\n• Open browser Console (F12) for details');
+      console.error(error);
+      container.innerHTML = `<div class="empty">خطا در دریافت سفارش‌ها. اتصال اینترنت یا دسترسی Firebase را بررسی کنید.</div>`;
     });
-
-    // If Firebase still silent after 8s, show hint
-    setTimeout(() => {
-      if (!firebaseReady) {
-        const loading = document.getElementById('loadingMsg');
-        if (loading) {
-          loading.innerHTML = 'Still loading…<br><small>If this stays forever, open the page with a local server<br>e.g. <code>npx serve .</code> or Live Server, not as file://</small>';
-        }
-      }
-    }, 8000);
-
-    // ---------- Reports ----------
-    function openModal() {
-      reportModal.classList.add('active');
-      modalBackdrop.classList.add('active');
-    }
-    function closeModal() {
-      reportModal.classList.remove('active');
-      modalBackdrop.classList.remove('active');
-    }
-
-    reportBtn.onclick = () => {
-      currentReportMode = 'invoice';
-      reportTitle.textContent = 'Invoice Report';
-      dateFilter.style.display = '';
-      openModal();
-      populateDateFilter().then(() => renderReport());
-    };
-
-    itemReportBtn.onclick = () => {
-      currentReportMode = 'item';
-      reportTitle.textContent = 'Item Sales Report';
-      dateFilter.style.display = 'none';
-      openModal();
-      renderItemReport();
-    };
-
-    closeModalBtn.onclick = closeModal;
-    modalBackdrop.onclick = closeModal;
-
-    refreshBtn.onclick = () => {
-      if (currentReportMode === 'invoice') {
-        populateDateFilter().then(() => renderReport());
-      } else {
-        renderItemReport();
-      }
-    };
-
-    dateFilter.addEventListener('change', () => {
-      if (currentReportMode === 'invoice') renderReport();
-    });
-
-    async function populateDateFilter() {
-      try {
-        const snap = await get(ordersRef);
-        const orders = snap.val() || {};
-        const dates = new Set();
-        Object.values(orders).forEach(order => {
-          if (order && order.date) dates.add(order.date);
-        });
-        const selected = Array.from(dateFilter.selectedOptions).map(o => o.value);
-        dateFilter.innerHTML = '';
-        // "All" option
-        const allOpt = document.createElement('option');
-        allOpt.value = '';
-        allOpt.textContent = 'All Dates';
-        dateFilter.appendChild(allOpt);
-
-        Array.from(dates).sort().forEach(date => {
-          const option = document.createElement('option');
-          option.value = date;
-          option.textContent = date;
-          if (selected.includes(date)) option.selected = true;
-          dateFilter.appendChild(option);
-        });
-      } catch (err) {
-        console.error('populateDateFilter error:', err);
-      }
-    }
-
-    async function renderReport() {
-      try {
-        const snap = await get(ordersRef);
-        const orders = snap.val() || {};
-        const selectedDates = Array.from(dateFilter.selectedOptions)
-          .map(o => o.value)
-          .filter(d => d !== '');
-
-        reportContent.innerHTML = '';
-        let totalAmount = 0;
-
-        const ordersByDate = {};
-        Object.entries(orders).forEach(([key, order]) => {
-          if (!order) return;
-          const d = order.date || 'Unknown';
-          if (!ordersByDate[d]) ordersByDate[d] = [];
-          ordersByDate[d].push({ key, ...order });
-        });
-
-        const datesToShow = selectedDates.length > 0
-          ? selectedDates
-          : Object.keys(ordersByDate).sort();
-
-        if (datesToShow.length === 0) {
-          reportContent.innerHTML = '<p>No settled invoices found.</p>';
-          return;
-        }
-
-        datesToShow.forEach(date => {
-          const filtered = ordersByDate[date] || [];
-          let dateTotal = 0;
-          filtered.forEach(order => {
-            const itemsTotal = calcItemsTotal(order.items);
-            const total = itemsTotal + (order.extra?.amount || 0) - (order.discount || 0);
-            dateTotal += total;
-
-            const div = document.createElement('div');
-            div.className = 'report-item';
-            div.innerHTML = `
-              <pre>${order.receipt || '(no receipt)'}</pre>
-              <button class="delete-btn" data-report-key="${order.key}">Delete</button>
-            `;
-            reportContent.appendChild(div);
-          });
-
-          const dateTotalDiv = document.createElement('div');
-          dateTotalDiv.className = 'total-report';
-          dateTotalDiv.textContent = `Total for ${date}: ${dateTotal.toLocaleString()} Toman`;
-          reportContent.appendChild(dateTotalDiv);
-          totalAmount += dateTotal;
-        });
-
-        const totalDiv = document.createElement('div');
-        totalDiv.className = 'total-report';
-        totalDiv.style.fontSize = '16px';
-        totalDiv.textContent = selectedDates.length > 0
-          ? `Total Invoices for Selected Dates: ${totalAmount.toLocaleString()} Toman`
-          : `Total Invoices: ${totalAmount.toLocaleString()} Toman`;
-        reportContent.appendChild(totalDiv);
-      } catch (err) {
-        console.error('renderReport error:', err);
-        reportContent.innerHTML = '<p>Error loading report.</p>';
-      }
-    }
-
-    // Delete from report via event delegation
-    reportContent.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-report-key]');
-      if (!btn) return;
-      const key = btn.dataset.reportKey;
-      if (!confirm('Are you sure you want to delete this invoice?')) return;
-      try {
-        await remove(ref(db, `orders/${key}`));
-        if (currentReportMode === 'invoice') {
-          await populateDateFilter();
-          await renderReport();
-        } else {
-          await renderItemReport();
-        }
-        alert('Invoice Deleted!');
-      } catch (err) {
-        console.error(err);
-        alert('Error deleting invoice!');
-      }
-    });
-
-    async function renderItemReport() {
-      try {
-        const snap = await get(ordersRef);
-        const orders = snap.val() || {};
-        const itemSales = {};
-
-        Object.values(orders).forEach(order => {
-          if (!order || !order.items) return;
-          Object.values(order.items).forEach(item => {
-            if (!item || !item.name) return;
-            const name = item.name;
-            itemSales[name] = (itemSales[name] || 0) + (Number(item.qty) || 0);
-          });
-        });
-
-        reportContent.innerHTML = '';
-        let totalItemsSold = 0;
-
-        const sorted = Object.entries(itemSales).sort((a, b) => b[1] - a[1]);
-        if (sorted.length === 0) {
-          reportContent.innerHTML = '<p>No item sales data found.</p>';
-          return;
-        }
-
-        sorted.forEach(([itemName, qty]) => {
-          totalItemsSold += qty;
-          const div = document.createElement('div');
-          div.className = 'report-item';
-          div.innerHTML = `<pre>${itemName}: ${qty} units sold</pre>`;
-          reportContent.appendChild(div);
-        });
-
-        const totalDiv = document.createElement('div');
-        totalDiv.className = 'total-report';
-        totalDiv.textContent = `Total Items Sold: ${totalItemsSold} units`;
-        reportContent.appendChild(totalDiv);
-      } catch (err) {
-        console.error('renderItemReport error:', err);
-        reportContent.innerHTML = '<p>Error loading item report.</p>';
-      }
-    }
   </script>
 </body>
 </html>
