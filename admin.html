@@ -1,43 +1,4 @@
-<script type="text/javascript">
-        var gk_isXlsx = false;
-        var gk_xlsxFileLookup = {};
-        var gk_fileData = {};
-        function filledCell(cell) {
-          return cell !== '' && cell != null;
-        }
-        function loadFileData(filename) {
-        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
-            try {
-                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
-                var firstSheetName = workbook.SheetNames[0];
-                var worksheet = workbook.Sheets[firstSheetName];
-
-                // Convert sheet to JSON to filter blank rows
-                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
-                // Filter out blank rows (rows where all cells are empty, null, or undefined)
-                var filteredData = jsonData.filter(row => row.some(filledCell));
-
-                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
-                var headerRowIndex = filteredData.findIndex((row, index) =>
-                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
-                );
-                // Fallback
-                if (headerRowIndex === -1 || headerRowIndex > 25) {
-                  headerRowIndex = 0;
-                }
-
-                // Convert filtered JSON back to CSV
-                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
-                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
-                return csv;
-            } catch (e) {
-                console.error(e);
-                return "";
-            }
-        }
-        return gk_fileData[filename] || "";
-        }
-        </script><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -242,6 +203,8 @@
       <a href="https://console.firebase.google.com/project/cafeterrasapp" target="_blank"><button>Firebase Console</button></a>
       <a href="https://github.com/cafeterras" target="_blank"><button>GitHub</button></a>
       <a href="https://arash-sepehrara.imgbb.com" target="_blank"><button>imgbb</button></a>
+      <a href="orders.html"><button>صفحه سفارش‌ها</button></a>
+      <a href="index.html"><button>منوی مشتری</button></a>
     </div>
     <div class="tab-menu">
       <button class="tab-button active" onclick="showTab('menu')">مدیریت منو</button>
@@ -315,7 +278,7 @@
         <option value="">انتخاب وضعیت</option>
         <option value="Available">موجود</option>
         <option value="Not Available">ناموجود</option>
-        <option value="Coming Soon">به‌زودی</option>
+        <option value="Coming soon">به‌زودی</option>
       </select>
       <div class="item-actions">
         <button onclick="saveItem()">ذخیره</button>
@@ -441,7 +404,8 @@
 
     const db = getDatabase(app);
     const menuRef = ref(db, 'menuItems');
-    const ordersRef = ref(db, 'orders');
+    // هم‌مسیر با index.html و orders.html — سفارش‌های مشتری در pendingOrders ذخیره می‌شوند
+    const ordersRef = ref(db, 'pendingOrders');
     const stockRef = ref(db, 'stock');
     const costsRef = ref(db, 'costs');
 
@@ -1393,118 +1357,95 @@
       onValue(menuRef, snap => {
         const data = snap.val() || {};
         const container = document.getElementById('menuItems');
+        container.innerHTML = '';
 
-        onValue(ordersRef, snap => {
-          const ordersData = snap.val() || {};
-          onValue(stockRef, stockSnap => {
-            const stockData = snap.val() || {};
-            const inventory = {};
-            Object.values(ordersData).forEach(order => {
-              Object.values(order.items).forEach(item => {
-                const menuItem = Object.values(data).find(m => m.name === item.name);
-                if (menuItem && menuItem.ingredients) {
-                  Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
-                    if (!inventory[ingName]) {
-                      inventory[ingName] = { stock: 0, consumed: 0, unit: ingData.unit, threshold: ingData.threshold || 0 };
-                    }
-                    inventory[ingName].consumed += item.qty * ingData.quantity;
-                  });
-                }
-              });
-            });
-            Object.values(stockData).forEach(stock => {
-              if (inventory[stock.name]) {
-                inventory[stock.name].stock = stock.quantity;
-                inventory[stock.name].unit = stock.unit;
-                inventory[stock.name].threshold = stock.threshold;
-              } else {
-                inventory[stock.name] = { 
-                  stock: stock.quantity || 0, 
-                  consumed: 0, 
-                  unit: stock.unit, 
-                  threshold: stock.threshold || 0 
-                };
-              }
-            });
-          }, { onlyOnce: true });
+        Object.entries(data)
+          .sort((a, b) => (a[1].position || 0) - (b[1].position || 0))
+          .forEach(([key, item]) => {
+            if (currentFilter !== 'all' && item.category !== currentFilter) return;
 
-          container.innerHTML = '';
-          Object.entries(data).sort((a,b)=> (a[1].position||0)-(b[1].position||0)).forEach(([key, item]) => {
-            if (currentFilter === 'all' || item.category === currentFilter) {
-              const categoryLabel = {
-                'hot_coffee': 'قهوه‌های گرم',
-                'iced_coffee': 'قهوه‌های سرد',
-                'hot_drink': 'نوشیدنی‌های گرم',
-                'cold_drink': 'نوشیدنی‌های خنک',
-                'drinks': 'نوشیدنی',
-                'breakfast': 'صبحانه',
-                'food': 'غذا و میان‌وعده',
-                'cakes': 'کیک و شیرینی'
-              }[item.category] || 'نامشخص';
-              const div = document.createElement('div');
-              div.className = 'item-card';
-              let ingredientsHtml = '';
-              const ingredients = item.ingredients || {};
-              Object.entries(ingredients).forEach(([ingName, ingData], index) => {
-                ingredientsHtml += `
-                  <div class="ingredient-row">
-                    <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
-                      <option value="">انتخاب ماده اولیه</option>
-                      ${Object.values(stockIngredients).map(ing => `<option value="${ing.name}" ${ingName === ing.name ? 'selected' : ''}>${ing.name}</option>`).join('')}
-                    </select>
-                    <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" value="${ingData.quantity || 0}" />
-                    <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" value="${ingData.unit || ''}" readonly />
-                    <button onclick="removeIngredientRow(this)">حذف</button>
-                  </div>
-                `;
-              });
-              div.innerHTML = `
-                <strong>${item.name}</strong>
-                <div>${item.desc}</div>
-                <div>${item.price.toLocaleString('fa-IR')} تومان</div>
-                <div>دسته‌بندی: ${categoryLabel}</div>
-                <div>وضعیت: ${item.status === 'Archived' ? 'بایگانی‌شده' : (item.status || 'موجود')}</div>
-                <div class="item-actions">
-                  <button onclick="toggleEdit('${key}')">ویرایش</button>
-                  <button onclick="duplicateItem('${key}')">کپی</button>
-                  <button onclick="deleteItem('${key}')">حذف</button>
-                  <button onclick="moveItem('${key}', -1)">⬆️</button>
-                  <button onclick="moveItem('${key}', 1)">⬇️</button>
-                </div>
-                <div class="edit-form" id="edit-form-${key}">
-                  <input id="edit-name-${key}" placeholder="نام" value="${item.name || ''}" />
-                  <input id="edit-desc-${key}" placeholder="توضیحات" value="${item.desc || ''}" />
-                  <input id="edit-price-${key}" placeholder="قیمت (تومان)" type="number" value="${item.price || ''}" />
-                  <input id="edit-position-${key}" placeholder="ترتیب" type="number" value="${item.position || ''}" />
-                  <select id="edit-category-${key}">
-                    <option value="hot_coffee" ${item.category === 'hot_coffee' ? 'selected' : ''}>قهوه‌های گرم</option>
-                    <option value="iced_coffee" ${item.category === 'iced_coffee' ? 'selected' : ''}>قهوه‌های سرد</option>
-                    <option value="hot_drink" ${item.category === 'hot_drink' ? 'selected' : ''}>نوشیدنی‌های گرم</option>
-                    <option value="cold_drink" ${item.category === 'cold_drink' ? 'selected' : ''}>نوشیدنی‌های خنک</option>
-                    <option value="drinks" ${item.category === 'drinks' ? 'selected' : ''}>نوشیدنی</option>
-                    <option value="breakfast" ${item.category === 'breakfast' ? 'selected' : ''}>صبحانه</option>
-                    <option value="food" ${item.category === 'food' ? 'selected' : ''}>غذا و میان‌وعده</option>
-                    <option value="cakes" ${item.category === 'cakes' ? 'selected' : ''}>کیک و شیرینی</option>
+            const categoryLabel = {
+              hot_coffee: 'قهوه‌های گرم',
+              iced_coffee: 'قهوه‌های سرد',
+              hot_drink: 'نوشیدنی‌های گرم',
+              cold_drink: 'نوشیدنی‌های خنک',
+              drinks: 'نوشیدنی',
+              breakfast: 'صبحانه',
+              food: 'غذا و میان‌وعده',
+              cakes: 'کیک و شیرینی'
+            }[item.category] || 'نامشخص';
+
+            const statusText =
+              item.status === 'Archived' ? 'بایگانی‌شده' :
+              item.status === 'Not Available' ? 'ناموجود' :
+              (item.status === 'Coming Soon' || item.status === 'Coming soon') ? 'به‌زودی' :
+              'موجود';
+
+            let ingredientsHtml = '';
+            const ingredients = item.ingredients || {};
+            Object.entries(ingredients).forEach(([ingName, ingData], index) => {
+              ingredientsHtml += `
+                <div class="ingredient-row">
+                  <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
+                    <option value="">انتخاب ماده اولیه</option>
+                    ${Object.values(stockIngredients).map(ing =>
+                      `<option value="${ing.name}" ${ingName === ing.name ? 'selected' : ''}>${ing.name}</option>`
+                    ).join('')}
                   </select>
-                  <select id="edit-status-${key}">
-                    <option value="Available" ${item.status === 'Available' ? 'selected' : ''}>موجود</option>
-                    <option value="Not Available" ${item.status === 'Not Available' ? 'selected' : ''}>ناموجود</option>
-                    <option value="Coming Soon" ${item.status === 'Coming Soon' ? 'selected' : ''}>به‌زودی</option>
-                    <option value="Archived" ${item.status === 'Archived' ? 'selected' : ''}>بایگانی‌شده</option>
-                  </select>
-                  <strong>مواد اولیه</strong>
-                  <div id="ingredients-container-${key}">
-                    ${ingredientsHtml}
-                  </div>
-                  <button class="add-ingredient-btn" onclick="addIngredientRow('${key}')">افزودن ماده اولیه</button>
-                  <button onclick="saveEdit('${key}')">ذخیره</button>
-                  <button onclick="cancelEdit('${key}')">لغو</button>
+                  <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" value="${ingData.quantity || 0}" />
+                  <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" value="${ingData.unit || ''}" readonly />
+                  <button onclick="removeIngredientRow(this)">حذف</button>
                 </div>
               `;
-              container.appendChild(div);
-            }
+            });
+
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+              <strong>${item.name || ''}</strong>
+              <div>${item.desc || ''}</div>
+              <div>${(item.price || 0).toLocaleString('fa-IR')} تومان</div>
+              <div>دسته‌بندی: ${categoryLabel}</div>
+              <div>وضعیت: ${statusText}</div>
+              <div class="item-actions">
+                <button onclick="toggleEdit('${key}')">ویرایش</button>
+                <button onclick="duplicateItem('${key}')">کپی</button>
+                <button onclick="deleteItem('${key}')">حذف</button>
+                <button onclick="moveItem('${key}', -1)">⬆️</button>
+                <button onclick="moveItem('${key}', 1)">⬇️</button>
+              </div>
+              <div class="edit-form" id="edit-form-${key}">
+                <input id="edit-name-${key}" placeholder="نام" value="${(item.name || '').replace(/"/g, '&quot;')}" />
+                <input id="edit-desc-${key}" placeholder="توضیحات" value="${(item.desc || '').replace(/"/g, '&quot;')}" />
+                <input id="edit-price-${key}" placeholder="قیمت (تومان)" type="number" value="${item.price || ''}" />
+                <input id="edit-position-${key}" placeholder="ترتیب" type="number" value="${item.position || ''}" />
+                <select id="edit-category-${key}">
+                  <option value="hot_coffee" ${item.category === 'hot_coffee' ? 'selected' : ''}>قهوه‌های گرم</option>
+                  <option value="iced_coffee" ${item.category === 'iced_coffee' ? 'selected' : ''}>قهوه‌های سرد</option>
+                  <option value="hot_drink" ${item.category === 'hot_drink' ? 'selected' : ''}>نوشیدنی‌های گرم</option>
+                  <option value="cold_drink" ${item.category === 'cold_drink' ? 'selected' : ''}>نوشیدنی‌های خنک</option>
+                  <option value="drinks" ${item.category === 'drinks' ? 'selected' : ''}>نوشیدنی</option>
+                  <option value="breakfast" ${item.category === 'breakfast' ? 'selected' : ''}>صبحانه</option>
+                  <option value="food" ${item.category === 'food' ? 'selected' : ''}>غذا و میان‌وعده</option>
+                  <option value="cakes" ${item.category === 'cakes' ? 'selected' : ''}>کیک و شیرینی</option>
+                </select>
+                <select id="edit-status-${key}">
+                  <option value="Available" ${!item.status || item.status === 'Available' ? 'selected' : ''}>موجود</option>
+                  <option value="Not Available" ${item.status === 'Not Available' ? 'selected' : ''}>ناموجود</option>
+                  <option value="Coming soon" ${(item.status === 'Coming Soon' || item.status === 'Coming soon') ? 'selected' : ''}>به‌زودی</option>
+                  <option value="Archived" ${item.status === 'Archived' ? 'selected' : ''}>بایگانی‌شده</option>
+                </select>
+                <strong>مواد اولیه</strong>
+                <div id="ingredients-container-${key}">
+                  ${ingredientsHtml}
+                </div>
+                <button class="add-ingredient-btn" onclick="addIngredientRow('${key}')">افزودن ماده اولیه</button>
+                <button onclick="saveEdit('${key}')">ذخیره</button>
+                <button onclick="cancelEdit('${key}')">لغو</button>
+              </div>
+            `;
+            container.appendChild(div);
           });
-        });
       });
     };
 
@@ -1590,14 +1531,15 @@
           onValue(menuRef, menuSnap => {
             const menuData = menuSnap.val() || {};
             Object.values(ordersData).forEach(order => {
-              Object.values(order.items).forEach(item => {
+              Object.values(order.items || {}).forEach(item => {
+                if (!item || !item.name) return;
                 const menuItem = Object.values(menuData).find(m => m.name === item.name);
                 if (menuItem && menuItem.ingredients) {
                   Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
                     if (!inventory[ingName]) {
                       inventory[ingName] = { stock: 0, consumed: 0, unit: ingData.unit, threshold: ingData.threshold || 0 };
                     }
-                    inventory[ingName].consumed += item.qty * ingData.quantity;
+                    inventory[ingName].consumed += (item.qty || 0) * (ingData.quantity || 0);
                   });
                 }
               });
@@ -1608,11 +1550,11 @@
                 inventory[stock.name].unit = stock.unit;
                 inventory[stock.name].threshold = stock.threshold;
               } else {
-                inventory[stock.name] = { 
-                  stock: stock.quantity || 0, 
-                  consumed: 0, 
-                  unit: stock.unit, 
-                  threshold: stock.threshold || 0 
+                inventory[stock.name] = {
+                  stock: stock.quantity || 0,
+                  consumed: 0,
+                  unit: stock.unit,
+                  threshold: stock.threshold || 0
                 };
               }
             });
@@ -1632,12 +1574,7 @@
               navigator.share({
                 title: 'لیست خرید کافه تراس',
                 text: listText
-              }).then(() => {
-                console.log('با موفقیت به اشتراک گذاشته شد');
-              }).catch((error) => {
-                console.error('خطا در اشتراک‌گذاری', error);
-                alert(listText);
-              });
+              }).catch(() => alert(listText));
             } else {
               alert(listText);
             }
@@ -1670,14 +1607,15 @@
             });
 
             Object.values(ordersData).forEach(order => {
-              Object.values(order.items).forEach(item => {
+              Object.values(order.items || {}).forEach(item => {
+                if (!item || !item.name) return;
                 const menuItem = Object.values(menuData).find(m => m.name === item.name);
                 if (menuItem && menuItem.ingredients) {
                   Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
                     if (!inventory[ingName]) {
                       inventory[ingName] = { stock: 0, consumed: 0, unit: ingData.unit || '', threshold: 0 };
                     }
-                    inventory[ingName].consumed += item.qty * (ingData.quantity || 0);
+                    inventory[ingName].consumed += (item.qty || 0) * (ingData.quantity || 0);
                   });
                 }
               });
@@ -1749,7 +1687,8 @@
         let totalSales = 0;
         Object.values(ordersData).forEach(order => {
           Object.values(order.items || {}).forEach(item => {
-            totalSales += item.qty * item.price;
+            if (!item) return;
+            totalSales += (item.qty || 0) * (item.price || 0);
           });
         });
 
