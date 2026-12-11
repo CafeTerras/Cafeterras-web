@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>کافه تراس</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #FFC107; /* Yellow Van Gogh */
+      padding: 12px;
+      margin: 0;
+      position: relative;
+    }
+
+    .logo {
+      width: 140px;
+      margin: 8px auto;
+      display: block;
+    }
+
+    .title {
+      text-align: center;
+      font-size: 23px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #1A237E; /* Dark Blue Van Gogh */
+    }
+
+    .category-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .category-select {
+      background: #1A237E;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      min-width: 200px;
+      text-align: center;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='white' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      padding-left: 32px;
+    }
+
+    .category-select option {
+      background: #1A237E;
+      color: white;
+    }
+
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .card {
+      box-sizing: border-box;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(26,35,126,0.12);
+      border-radius: 10px;
+      width: 100%;
+      min-width: 0;
+      padding: 10px 8px 9px;
+      text-align: center;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(26,35,126,0.08);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .card:active {
+      transform: scale(0.98);
+    }
+
+    .card.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .card img {
+      width: 100px;
+      height: 100px;
+      border-radius: 8px;
+      object-fit: cover;
+      loading: lazy;
+    }
+
+    .item-icon {
+      display: block;
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      margin: 0 auto 5px;
+    }
+
+    .name {
+      font-weight: bold;
+      margin: 1px 0 5px;
+      padding: 0 17px;
+      color: #1A237E;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .desc {
+      font-size: 11px;
+      color: #666;
+      line-height: 1.6;
+      margin: 3px 0 6px;
+    }
+
+    .price {
+      display: inline-block;
+      color: #176B45;
+      background: rgba(23,107,69,0.09);
+      border-radius: 20px;
+      font-weight: bold;
+      margin: 2px 0 0;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 340px) {
+      .menu {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quantity {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0,0,0,0.7);
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+
+    .quantity button {
+      background: #1A237E;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      width: 24px;
+      height: 24px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .quantity span {
+      font-size: 14px;
+      font-weight: bold;
+      color: #FFFFFF; /* White for readability */
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.8); /* Shadow for contrast */
+    }
+
+    #cartBtn {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      background: #1A237E;
+      color: white;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      z-index: 10;
+      transition: border 0.3s;
+    }
+
+    #cartBtn.active {
+      border: 2px solid #FFC107; /* Yellow border when cart is full */
+    }
+
+    #cart {
+      position: fixed;
+      top: auto;
+      bottom: 72px;
+      right: 12px;
+      left: auto;
+      width: 160px;
+      min-height: 0;
+      max-height: 55vh;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      padding: 8px;
+      z-index: 10;
+      overflow-y: auto;
+      display: none; /* کاملاً مخفی تا انتخاب آیتم */
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    #cart.active {
+      display: block;
+    }
+
+    #cartHeader {
+      font-weight: bold;
+      margin-bottom: 4px;
+      background-color: #FFC107;
+      padding: 4px 6px;
+      border-radius: 6px;
+      color: #1A237E;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      cursor: move; /* دستگیره جابجایی */
+      touch-action: none;
+    }
+
+    #closeCart {
+      background: #1A237E;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+      line-height: 1;
+      padding: 0;
+    }
+
+    #cartItems {
+      margin-bottom: 4px;
+      max-height: 22vh;
+      overflow-y: auto;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 11px;
+      gap: 4px;
+    }
+
+    .cart-item span {
+      flex: 1;
+      color: #1A237E;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cart-total {
+      margin-top: 4px;
+      font-weight: bold;
+      font-size: 12px;
+      color: #1A237E;
+    }
+
+    textarea.customer {
+      width: 100%;
+      margin-top: 4px;
+      padding: 4px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 11px;
+      box-sizing: border-box;
+      min-height: 36px;
+      resize: vertical;
+    }
+
+    #submitOrder, #cancelOrder {
+      background: #1A237E;
+      color: white;
+      width: 100%;
+      margin-top: 6px;
+      padding: 5px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    #cancelOrder {
+      background: #D32F2F; /* Red for cancel */
+    }
+
+    #notification {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4CAF50;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 20;
+    }
+  
+    .customer-qr-card {
+      width: min(220px, calc(100% - 32px));
+      margin: 34px auto 24px;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid #d9e4ee;
+      border-radius: 14px;
+      text-align: center;
+      box-shadow: 0 3px 14px rgba(18,59,99,.08);
+    }
+    .customer-qr-image { display:block; width:100%; height:auto; image-rendering:pixelated; }
+    .customer-qr-caption { margin-top: 9px; color:#123B63; font-size:13px; line-height:1.8; font-weight:600; }
+    @media print { .customer-qr-card { break-inside:avoid; box-shadow:none; } }
+
+    #cartBtn { display:none; width:42px; height:42px; font-size:17px; bottom:14px; left:14px; }
+    #cartBtn.active { display:block; }
+    #cart { width:min(230px, calc(100vw - 24px)); max-height:48vh; bottom:64px; right:12px; padding:7px; border:1px solid rgba(26,35,126,.14); }
+    #cartHeader { padding:5px 7px; font-size:12px; margin-bottom:3px; cursor:grab; }
+    #cartHeader:active { cursor:grabbing; }
+    #cartItems { max-height:17vh; }
+    .cart-item { font-size:11px; padding:3px 0; }
+    textarea.customer { min-height:32px; max-height:64px; }
+    #submitOrder, #cancelOrder { padding:6px; margin-top:5px; }
+    .category-select { min-width:min(230px, 90vw); width:auto; max-width:90vw; font-size:14px; padding-top:9px; padding-bottom:9px; }
+    @media (max-width:480px) { #cart { width:min(215px, calc(100vw - 20px)); max-height:45vh; } }
+
+  </style>
+</head>
+<body>
+  <img src="https://i.ibb.co/xKwdZWkq/logo.png" alt="لوگوی کافه تراس" class="logo">
+  <div class="title">منوی کافه تراس</div>
+  <style>
+    .terras-lounge-entry{display:flex;align-items:center;justify-content:center;gap:8px;max-width:520px;margin:0 auto 12px;padding:10px 14px;border:1px solid rgba(23,59,86,.18);border-radius:14px;background:linear-gradient(110deg,#fff 0%,#edf5fa 100%);color:#173B56;text-decoration:none;font-weight:700;box-shadow:0 2px 8px rgba(23,59,86,.07)}
+    .terras-lounge-entry small{display:block;font-weight:400;color:#5d7180;font-size:11px;margin-top:2px}
+    .terras-lounge-entry .tl-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#173B56;color:#fff;font-size:18px;flex:0 0 34px}
+  </style>
+  <a class="terras-lounge-entry" href="lounge.html" aria-label="ورود به فضای سرگرمی Café Terras">
+    <span class="tl-mark">T</span><span>Terras Lounge<small>موسیقی، داستان قهوه و بازی‌های کوتاه</small></span>
+    <span aria-hidden="true">›</span>
+  </a>
+  <div class="category-wrap">
+    <select class="category-select" id="categorySelect" onchange="filterMenu(this.value)">
+      <option value="all">همه</option>
+      <option value="hot_coffee">قهوه‌های گرم</option>
+      <option value="iced_coffee">قهوه‌های سرد</option>
+      <option value="hot_drink">نوشیدنی‌های گرم</option>
+      <option value="cold_drink">نوشیدنی‌های خنک</option>
+      <option value="drinks">نوشیدنی</option>
+      <option value="breakfast">صبحانه</option>
+      <option value="food">غذا و میان‌وعده</option>
+      <option value="cakes">کیک و شیرینی</option>
+    </select>
+  </div>
+  <div class="menu" id="menu"></div>
+  <button id="cartBtn">🛒</button>
+  <div id="cart">
+    <div id="cartHeader">
+      <span>🛒 سبد خرید</span>
+      <button id="closeCart" onclick="closeCart()">×</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="cart-total">مجموع: <span id="totalPrice">0</span> تومان</div>
+    <textarea class="customer" id="customerNote" placeholder="یادداشت (اختیاری)"></textarea>
+    <button id="cancelOrder" onclick="cancelOrder()">لغو</button>
+    <button id="submitOrder">ثبت سفارش</button>
+  </div>
+  <div id="notification"></div>
+
+  
+  <section class="customer-qr-card" aria-label="QR code منوی کافه تراس">
+    <img class="customer-qr-image" src="data:image/png;base64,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" alt="QR Code منوی آنلاین Café Terras">
+    <div class="customer-qr-caption">برای مشاهده منوی آنلاین Café Terras اسکن کنید</div>
+  </section>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getDatabase, ref, onValue, push, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
+      authDomain: "cafeterrasapp.firebaseapp.com",
+      databaseURL: "https://cafeterrasapp-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "cafeterrasapp",
+      storageBucket: "cafeterrasapp.appspot.com",
+      messagingSenderId: "574400800164",
+      appId: "1:574400800164:web:fc4bd509e158a6fbeecd31"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const itemsRef = ref(db, 'menuItems');
+    const pendingOrdersRef = ref(db, 'pendingOrders');
+
+    let items = {}, cart = {}, currentCategory = 'all';
+
+    const menuDiv = document.getElementById("menu");
+    const cartBtn = document.getElementById("cartBtn");
+    const cartDiv = document.getElementById("cart");
+    const totalPriceSpan = document.getElementById("totalPrice");
+    const cartItemsDiv = document.getElementById("cartItems");
+    const notificationDiv = document.getElementById("notification");
+
+    function showNotification(message) {
+      notificationDiv.textContent = message;
+      notificationDiv.style.display = "block";
+      setTimeout(() => {
+        notificationDiv.style.display = "none";
+      }, 3000);
+    }
+
+    const MENU_ICONS = {
+      0: "icons/icon-0.png",
+      1: "icons/icon-1.png",
+      2: "icons/icon-2.png",
+      3: "icons/icon-3.png",
+      4: "icons/icon-4.png",
+      5: "icons/icon-5.png",
+      6: "icons/icon-6.png",
+      7: "icons/icon-7.png",
+      8: "icons/icon-8.png",
+      9: "icons/icon-9.png",
+      10: "icons/icon-10.png",
+      11: "icons/icon-11.png",
+      12: "icons/icon-12.png",
+      13: "icons/icon-13.png",
+      14: "icons/icon-14.png",
+      15: "icons/icon-15.png",
+      16: "icons/icon-16.png",
+      17: "icons/icon-17.png",
+      18: "icons/icon-18.png",
+      19: "icons/icon-19.png",
+      20: "icons/icon-20.png",
+      21: "icons/icon-21.png",
+      22: "icons/icon-22.png",
+      23: "icons/icon-23.png",
+      24: "icons/icon-24.png",
+      25: "icons/icon-25.png",
+      26: "icons/icon-26.png",
+      27: "icons/icon-27.png",
+      28: "icons/icon-28.png",
+      30: "icons/icon-30.png",
+      31: "icons/icon-31.png",
+      32: "icons/icon-32.png",
+      33: "icons/icon-33.png",
+      34: "icons/icon-34.png",
+      35: "icons/icon-35.png",
+      36: "icons/icon-36.png",
+      37: "icons/icon-37.png",
+      38: "icons/icon-38.png"
+    };
+    
+    function getMenuIconIndex(item) {
+      const name = String(item?.name || '').toLowerCase().replace(/\s+/g, ' ');
+      if (/اسپرسو.*(دبل|دو)|double shot/.test(name)) return 1;
+      if (/اسپرسو|espresso/.test(name)) return 0;
+      if (/آیس.*آمریکانو|iced americano/.test(name)) return 8;
+      if (/آیس.*لاته|iced latte/.test(name)) return 9;
+      if (/آیس.*موکا|iced mocha/.test(name)) return 10;
+      if (/آفوگاتو|affogato/.test(name)) return 11;
+      if (/آمریکانو|americano/.test(name)) return 2;
+      if (/کاپوچینو|cappuccino/.test(name)) return 4;
+      if (/لاته|latte/.test(name)) return 3;
+      if (/موکا|mocha|کارامل ماکیاتو|macchiato/.test(name)) return 6;
+      if (/ترک|turkish/.test(name)) return 7;
+      if (/هات چاکلت|hot chocolate/.test(name)) return 5;
+      if (/ماسالا|چای کرک|masala|karak/.test(name)) return 14;
+      if (/دمنوش|چای|tea/.test(name)) return 13;
+      if (/لیموناد|lemonade/.test(name)) return 15;
+      if (/موهیتو|mojito/.test(name)) return 16;
+      if (/زنجبیل|ginger/.test(name)) return 17;
+      if (/زردآلو|apricot/.test(name)) return 18;
+      if (/پرتقال سرخ|blood orange/.test(name)) return 19;
+      if (/آلبالو|cherry/.test(name)) return 20;
+      if (/استوایی|tropical/.test(name)) return 21;
+      if (/سودا.*لیمویی|lemon soda/.test(name)) return 22;
+      if (/سودا|soda/.test(name)) return 23;
+      if (/انرژی|energy/.test(name)) return 24;
+      if (/آبجو|مالت|malt/.test(name)) return 25;
+      if (/زیرو|zero/.test(name)) return 27;
+      if (/کوکا|کولا|cola|coke/.test(name)) return 26;
+      if (/آب آشامیدنی|آب معدنی|water/.test(name)) return 28;
+      if (/املت|omelet/.test(name)) return 30;
+      if (/نیمرو|fried egg/.test(name)) return 31;
+      if (/سوسیس.*تخم مرغ|sausage/.test(name)) return 32;
+      if (/عدسی|lentil/.test(name)) return 33;
+      if (/برگر|burger/.test(name)) return 35;
+      if (/هات.?داگ|hot.?dog/.test(name)) return 36;
+      if (/سیب.?زمینی|فرایز|fries/.test(name)) return 37;
+      if (/کیک|شیرینی|cake|pastry/.test(name)) return 38;
+      const defaults = { hot_coffee:0, iced_coffee:8, hot_drink:13, cold_drink:15, drinks:23, breakfast:30, food:35, cakes:38 };
+      return defaults[item?.category] ?? 0;
+    }
+    
+        function renderMenu() {
+      menuDiv.innerHTML = "";
+      if (!Object.keys(items).length) {
+        menuDiv.innerHTML = "<p>منویی یافت نشد!</p>";
+        return;
+      }
+      Object.entries(items)
+        .filter(([_, item]) => currentCategory === 'all' || item.category === currentCategory)
+        .sort((a, b) => (a[1].position || 0) - (b[1].position || 0))
+        .forEach(([key, item]) => {
+          const isDisabled = item.status === "Not Available" || item.status === "Coming soon";
+          const card = document.createElement("div");
+          card.className = `card ${isDisabled ? 'disabled' : ''}`;
+          if (!isDisabled) card.onclick = () => addToCart(key);
+          const qty = cart[key]?.qty || 0;
+          card.innerHTML = `
+            <img class="item-icon" src="${MENU_ICONS[getMenuIconIndex(item)] || MENU_ICONS[0]}" alt="" loading="lazy" decoding="async">
+            <div class="name">${item.name}</div>
+            <div class="desc">${item.desc}</div>
+            <div class="price">${item.price.toLocaleString()} تومان</div>
+            <div class="quantity" style="display:${qty > 0 ? 'flex' : 'none'}">
+              <button onclick="updateQuantity('${key}', -1);event.stopPropagation();">-</button>
+              <span>${qty}</span>
+              <button onclick="updateQuantity('${key}', 1);event.stopPropagation();">+</button>
+            </div>
+          `;
+          menuDiv.appendChild(card);
+        });
+    }
+
+    function renderCart() {
+      cartItemsDiv.innerHTML = "";
+      Object.entries(cart).forEach(([key, item]) => {
+        const div = document.createElement("div");
+        div.className = "cart-item";
+        div.innerHTML = `
+          <span>${item.name}</span>
+          <span>${item.qty} واحد</span>
+        `;
+        cartItemsDiv.appendChild(div);
+      });
+    }
+
+    window.filterMenu = (category) => {
+      currentCategory = category;
+      renderMenu();
+    };
+
+    window.addToCart = (key) => {
+      const item = items[key];
+      if (!item || item.status === "Not Available" || item.status === "Coming soon") return;
+      cart[key] ? cart[key].qty++ : cart[key] = { ...item, qty: 1 };
+      renderMenu();
+      renderCart();
+      updateTotal();
+      cartDiv.classList.add('active');
+    };
+
+    window.updateQuantity = (key, change) => {
+      if (!cart[key]) cart[key] = { ...items[key], qty: 0 };
+      cart[key].qty = Math.max(0, cart[key].qty + change);
+      if (cart[key].qty === 0) delete cart[key];
+      renderMenu();
+      renderCart();
+      updateTotal();
+      if (Object.keys(cart).length > 0) {
+        cartDiv.classList.add('active');
+      } else {
+        cartDiv.classList.remove('active');
+      }
+    };
+
+    window.closeCart = () => {
+      cartDiv.classList.remove('active');
+    };
+
+    window.cancelOrder = () => {
+      console.log("دکمه لغو کلیک شد");
+      cart = {};
+      renderMenu();
+      renderCart();
+      updateTotal();
+      cartDiv.classList.remove('active');
+      document.getElementById("customerNote").value = "";
+    };
+
+    function updateTotal() {
+      let total = 0;
+      Object.values(cart).forEach(i => total += i.qty * i.price);
+      totalPriceSpan.textContent = total.toLocaleString();
+      const hasItems = Object.keys(cart).length > 0;
+      cartBtn.textContent = `🛒 ${Object.keys(cart).length || ''}`;
+      cartBtn.classList.toggle('active', hasItems);
+      if (!hasItems) cartDiv.classList.remove('active');
+    }
+
+    cartBtn.onclick = () => {
+      if (!Object.keys(cart).length) return;
+      cartDiv.classList.toggle('active');
+    };
+
+    document.getElementById("submitOrder").onclick = () => {
+      if (!Object.keys(cart).length) {
+        alert("سبد خرید خالی است!");
+        return;
+      }
+      const customerNote = document.getElementById("customerNote").value.trim();
+      const now = new Date();
+      const time = now.toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" });
+      const date = now.toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
+      let total = 0;
+      Object.values(cart).forEach(i => total += i.qty * i.price);
+      let receipt = `🧾 سفارش مشتری کافه تراس\n----------------------\nتاریخ: ${date}    ساعت: ${time}\n`;
+      Object.values(cart).forEach(i => {
+        receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString("fa-IR")} تومان\n`;
+      });
+      if (customerNote) receipt += `یادداشت: ${customerNote}\n`;
+      receipt += `----------------------\nمجموع: ${total.toLocaleString("fa-IR")} تومان`;
+
+      push(pendingOrdersRef, {
+        date, time, receipt, items: cart, customerNote, status: "pending"
+      })
+        .then(() => {
+          showNotification("سفارش با موفقیت ثبت شد!");
+          cart = {};
+          renderMenu();
+          renderCart();
+          updateTotal();
+          document.getElementById("customerNote").value = "";
+          cartDiv.classList.remove('active');
+        })
+        .catch((error) => {
+          console.error("خطا در ثبت سفارش:", error.message);
+          alert("خطا در ثبت سفارش! برای جزئیات، کنسول را بررسی کنید.");
+        });
+    };
+
+    window.confirmOrder = (key) => {
+      update(ref(db, `pendingOrders/${key}`), { status: "confirmed" })
+        .then(() => {
+          showNotification("سفارش با موفقیت تأیید شد!");
+        })
+        .catch((error) => {
+          console.error("خطا در تأیید سفارش:", error.message);
+          alert("خطا در تأیید سفارش! برای جزئیات، کنسول را بررسی کنید.");
+        });
+    };
+
+    onValue(itemsRef, snapshot => {
+      items = snapshot.val() || {};
+      renderMenu();
+      renderCart();
+      updateTotal();
+      if (!Object.keys(cart).length) cartDiv.classList.remove('active');
+    });
+
+    // جابجایی سبد خرید با کشیدن هدر
+    (function enableCartDrag() {
+      const cartEl = document.getElementById("cart");
+      const header = document.getElementById("cartHeader");
+      if (!cartEl || !header) return;
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      function onStart(clientX, clientY) {
+        dragging = true;
+        const rect = cartEl.getBoundingClientRect();
+        startX = clientX;
+        startY = clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        cartEl.style.right = "auto";
+        cartEl.style.bottom = "auto";
+        cartEl.style.left = origLeft + "px";
+        cartEl.style.top = origTop + "px";
+      }
+      function onMove(clientX, clientY) {
+        if (!dragging) return;
+        let left = origLeft + (clientX - startX);
+        let top = origTop + (clientY - startY);
+        const maxL = window.innerWidth - cartEl.offsetWidth;
+        const maxT = window.innerHeight - Math.min(cartEl.offsetHeight, 40);
+        left = Math.max(0, Math.min(left, maxL));
+        top = Math.max(0, Math.min(top, maxT));
+        cartEl.style.left = left + "px";
+        cartEl.style.top = top + "px";
+      }
+      function onEnd() { dragging = false; }
+
+      header.addEventListener("mousedown", (e) => {
+        if (e.target.closest("#closeCart")) return;
+        e.preventDefault();
+        onStart(e.clientX, e.clientY);
+      });
+      document.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+      document.addEventListener("mouseup", onEnd);
+
+      header.addEventListener("touchstart", (e) => {
+        if (e.target.closest("#closeCart")) return;
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY);
+      }, { passive: true });
+      document.addEventListener("touchmove", (e) => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY);
+      }, { passive: true });
+      document.addEventListener("touchend", onEnd);
+    })();
+  </script>
+</body>
+</html>

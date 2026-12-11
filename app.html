@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173b56">
+  <meta name="description" content="Café Terras — مدیریت یکپارچه کافه">
+  <title>Café Terras | مدیریت یکپارچه</title>
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">CT</div>
+        <div><strong>Café Terras</strong><small>Management System</small></div>
+      </div>
+      <div class="sidebar-label">محیط کار</div>
+      <nav id="mainNav" class="main-nav" aria-label="بخش‌های برنامه"></nav>
+      <div class="sidebar-bottom">
+        <button class="nav-link settings-link" data-open-settings="true"><span class="nav-icon">⚙</span><span>مدیریت امکانات</span></button>
+        <div class="sidebar-note">نسخه آزمایشی ۰.۱</div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="باز کردن منو">☰</button>
+        <div class="page-heading"><strong id="pageTitle">داشبورد Café Terras</strong><small id="pageSubtitle">مدیریت یکپارچه بخش‌های کافه</small></div>
+        <div class="top-actions">
+          <span class="connection-pill"><i></i> پوسته محلی</span>
+          <button class="icon-button" id="homeButton" title="صفحه اصلی">⌂</button>
+        </div>
+      </header>
+
+      <section class="welcome-strip" id="welcomeStrip">
+        <div><span class="eyebrow">FRESH COFFEE AND MORE</span><h1>به مدیریت Café Terras خوش آمدید</h1><p>بخش موردنظر را انتخاب کنید. امکانات جدید به‌صورت مرحله‌ای به این محیط اضافه می‌شوند.</p></div>
+        <div class="welcome-stamp">MYKONOS<br>EDITION</div>
+      </section>
+
+      <section class="settings-panel" id="settingsPanel" hidden>
+        <div class="section-head"><div><span class="eyebrow">CONTROL CENTER</span><h2>مدیریت امکانات</h2><p>هر ماژول را مستقل فعال یا غیرفعال کنید. این نسخه تنظیمات را فعلاً روی همین مرورگر ذخیره می‌کند.</p></div><button class="soft-button" id="closeSettings">بازگشت</button></div>
+        <div class="notice notice-warning"><strong>توجه:</strong> همگام‌سازی تنظیمات بین دستگاه‌ها هنوز فعال نیست. برای اتصال امن به Firebase ابتدا باید احراز هویت مدیر و قوانین دسترسی دیتابیس اصلاح شوند.</div>
+        <div class="module-grid" id="moduleGrid"></div>
+        <div class="settings-footer"><span id="settingsStatus">تغییرات به‌صورت خودکار ذخیره می‌شوند.</span><button class="danger-outline" id="resetSettings">بازگردانی تنظیمات اولیه</button></div>
+      </section>
+
+      <section class="home-panel" id="homePanel">
+        <div class="section-head"><div><span class="eyebrow">WORKSPACE</span><h2>دسترسی سریع</h2><p>امکانات فعال در این دستگاه</p></div></div>
+        <div class="quick-grid" id="quickGrid"></div>
+        <div class="notice notice-info"><strong>اصل طراحی:</strong> اطلاعات و عملیات فعلی حفظ می‌شوند. ماژول‌های جدید به‌تدریج اضافه خواهند شد و فعال بودن یک ماژول به معنی آماده بودن همه قابلیت‌های آن نیست.</div>
+      </section>
+
+      <section class="frame-panel" id="framePanel" hidden>
+        <div class="frame-toolbar"><span id="frameLabel">بخش انتخاب‌شده</span><button class="soft-button" id="openNewTab">باز کردن در زبانه جدید</button></div>
+        <iframe id="moduleFrame" title="محتوای بخش انتخاب‌شده" loading="eager"></iframe>
+      </section>
+      <footer class="app-footer">Café Terras · Fresh Coffee and More · Mykonos Edition</footer>
+    </main>
+  </div>
+  <div class="mobile-scrim" id="mobileScrim"></div>
+  <script src="app.js"></script>
+</body>
+</html>
