@@ -224,7 +224,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getDatabase, ref, onValue, update, remove, push, get, set, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { getDatabase, ref, onValue, update, remove, push, get } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
@@ -451,12 +451,19 @@
       const button = document.querySelector(`#order-${CSS.escape(key)} .settle-btn`);
       if (button) { button.disabled = true; button.textContent = "Processing..."; }
       try {
-        const [orderSnap, menuSnap] = await Promise.all([
+        const [orderSnap, settledSnap] = await Promise.all([
           get(ref(db, `pendingOrders/${key}`)),
-          get(ref(db, 'menuItems'))
+          get(ref(db, `orders/${key}`))
         ]);
         const order = orderSnap.val();
-        if (!order) throw new Error("Order no longer exists.");
+
+        // A previous successful settlement with this same key must never create a second invoice.
+        if (settledSnap.exists()) {
+          await update(ref(db), { [`pendingOrders/${key}`]: null });
+          alert("این فاکتور قبلاً تأیید شده است.");
+          return;
+        }
+        if (!order) throw new Error("سفارش در انتظار پیدا نشد.");
 
         const extraTitle = document.getElementById(`extraTitle-${key}`).value.trim();
         const extraAmount = parseInt(document.getElementById(`extraAmount-${key}`).value, 10) || 0;
@@ -466,91 +473,33 @@
         const name = document.getElementById(`custName-${key}`).value.trim();
         const mobile = document.getElementById(`custMobile-${key}`).value.trim();
         const table = document.getElementById(`tableNum-${key}`).value.trim();
-        const menuData = menuSnap.val() || {};
 
-        let total = 0;
-        Object.values(order.items || {}).forEach(i => { total += (Number(i.qty) || 0) * (Number(i.price) || 0); });
-        if (extraTitle && extraAmount > 0) total += extraAmount;
-        if (discountAmount > 0) total -= discountAmount;
+        let subtotal = 0;
+        Object.values(order.items || {}).forEach(item => {
+          subtotal += (Number(item.qty) || 0) * (Number(item.price) || 0);
+        });
+        const total = subtotal + (extraTitle && extraAmount > 0 ? extraAmount : 0) - Math.max(0, discountAmount);
 
-        let receipt = `🧾 Restaurant Invoice\n----------------------\nDate: ${order.date}    Time: ${order.time}\n`;
+        let receipt = `🧾 Restaurant Invoice\n----------------------\nDate: ${order.date || ""}    Time: ${order.time || ""}\n`;
         if (name || mobile || table) receipt += `Name: ${name || "-"}   Mobile: ${mobile || "-"}   Table: ${table || "-"}\n`;
         if (order.customerNote) receipt += `Customer Note: ${order.customerNote}\n`;
         receipt += `----------------------\n`;
-        Object.values(order.items || {}).forEach(i => { receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString()} Toman\n`; });
+        Object.values(order.items || {}).forEach(item => {
+          receipt += `${Number(item.qty) || 0}× ${item.name || ""} - ${((Number(item.qty) || 0) * (Number(item.price) || 0)).toLocaleString()} Toman\n`;
+        });
         if (extraTitle && extraAmount > 0) receipt += `1× ${extraTitle} - ${extraAmount.toLocaleString()} Toman\n`;
         if (discountAmount > 0) receipt += `Discount -${discountAmount.toLocaleString()} Toman\n`;
         if (cashAmount > 0) receipt += `Cash Received - ${cashAmount.toLocaleString()} Toman\n`;
         if (cardAmount > 0) receipt += `Card Received - ${cardAmount.toLocaleString()} Toman\n`;
         receipt += `----------------------\nTotal: ${total.toLocaleString()} Toman`;
 
-        // Calculate ingredient consumption from the current menu recipes.
-        const consumptionByName = {};
-        const missingRecipes = [];
-        Object.values(order.items || {}).forEach(item => {
-          const menuItem = Object.values(menuData).find(m => m && m.name === item.name);
-          const qty = Number(item.qty) || 0;
-          if (!menuItem || !menuItem.ingredients || !Object.keys(menuItem.ingredients).length) {
-            missingRecipes.push(item.name);
-            return;
-          }
-          Object.entries(menuItem.ingredients).forEach(([ingredientName, ingredient]) => {
-            const perItem = Number(ingredient && ingredient.quantity);
-            if (!Number.isFinite(perItem) || perItem < 0) throw new Error(`Invalid recipe quantity for ${item.name} / ${ingredientName}.`);
-            if (!consumptionByName[ingredientName]) consumptionByName[ingredientName] = { quantity: 0, unit: ingredient.unit || "" };
-            consumptionByName[ingredientName].quantity += qty * perItem;
-          });
-        });
-
-        const stockRef = ref(db, 'stock');
-        const stockBefore = (await get(stockRef)).val() || {};
-        const stockKeysByName = {};
-        Object.entries(consumptionByName).forEach(([ingredientName, detail]) => {
-          const matches = Object.entries(stockBefore).filter(([stockKey, row]) => row && row.name === ingredientName);
-          if (!matches.length) throw new Error(`ماده اولیه «${ingredientName}» در انبار پیدا نشد؛ کسر موجودی انجام نشد.`);
-          if (matches.length > 1) throw new Error(`برای ماده اولیه «${ingredientName}» چند رکورد انبار وجود دارد؛ ابتدا رکوردهای تکراری را یکپارچه کن.`);
-          const [stockKey, stockRow] = matches[0];
-          if (detail.unit && stockRow.unit && detail.unit !== stockRow.unit) {
-            throw new Error(`واحد رسپی «${ingredientName}» (${detail.unit}) با واحد انبار (${stockRow.unit}) یکسان نیست.`);
-          }
-          stockKeysByName[ingredientName] = stockKey;
-        });
-
-        // Keep the idempotency marker nested inside an existing stock record.
-        // This avoids adding a fake ingredient row to the stock list.
-        const markerStockKey = Object.entries(stockBefore).find(([, row]) => row && row.name)?.[0] || null;
-        if (Object.keys(consumptionByName).length && !markerStockKey) {
-          throw new Error("هیچ رکورد معتبری در انبار وجود ندارد؛ کسر موجودی انجام نشد.");
-        }
-        if (Object.keys(consumptionByName).length) {
-          const tx = await runTransaction(stockRef, current => {
-            current = current || {};
-            const markerRow = current[markerStockKey];
-            if (!markerRow || !markerRow.name) return;
-            markerRow._settlements = markerRow._settlements || {};
-            if (markerRow._settlements[key]) return current;
-            for (const [ingredientName, detail] of Object.entries(consumptionByName)) {
-              const stockKey = stockKeysByName[ingredientName];
-              const row = current[stockKey];
-              if (!row || row.name !== ingredientName) return;
-              const available = Number(row.quantity) || 0;
-              row.quantity = Number((available - detail.quantity).toFixed(6));
-            }
-            markerRow._settlements[key] = {
-              processedAt: new Date().toISOString(),
-              consumed: consumptionByName,
-              untrackedItems: [...new Set(missingRecipes)]
-            };
-            return current;
-          }, { applyLocally: false });
-          if (!tx.committed) throw new Error("ثبت تراکنش انبار انجام نشد؛ موجودی تغییر نکرد.");
-        }
-
-        // A deterministic invoice key makes retries safe if the network fails after stock deduction.
-        await set(ref(db, `orders/${key}`), {
+        // Legacy Café Terras inventory model: stock remains the purchased/on-hand baseline.
+        // Admin calculates consumption from settled orders and current menu recipes.
+        // Do not write to stock here; this prevents double deduction.
+        const settledInvoice = {
           sourceOrderKey: key,
-          date: order.date,
-          time: order.time,
+          date: order.date || "",
+          time: order.time || "",
           name,
           mobile,
           table,
@@ -561,19 +510,18 @@
           discount: discountAmount,
           cashAmount,
           cardAmount,
-          status: "settled",
-          inventoryDeducted: true,
-          inventoryUntrackedItems: [...new Set(missingRecipes)]
+          status: "settled"
+        };
+
+        // One atomic move: save the invoice under a deterministic key and remove the pending order.
+        await update(ref(db), {
+          [`orders/${key}`]: settledInvoice,
+          [`pendingOrders/${key}`]: null
         });
-        await remove(ref(db, `pendingOrders/${key}`));
-        if (missingRecipes.length) {
-          alert(`فاکتور تأیید شد. موجودی رسپی‌های ثبت‌شده کسر شد؛ برای این اقلام رسپی تعریف نشده و موجودی کسر نشد: ${[...new Set(missingRecipes)].join("، ")}`);
-        } else {
-          alert("فاکتور تأیید شد و موجودی مواد اولیه کسر شد.");
-        }
+        alert("Invoice Settled!");
       } catch (error) {
-        console.error("Settlement / inventory deduction failed:", error);
-        alert(error.message || "ثبت فاکتور یا کسر موجودی با خطا مواجه شد. سفارش در انتظار باقی مانده است.");
+        console.error("Settlement failed:", error);
+        alert(error.message || "ثبت فاکتور با خطا مواجه شد. سفارش در انتظار باقی ماند.");
       } finally {
         if (button) { button.disabled = false; button.textContent = "Confirm Settlement"; }
       }
