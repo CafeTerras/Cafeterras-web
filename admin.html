@@ -1056,7 +1056,7 @@
     window.loadStockDetails = () => {
       const select = document.getElementById('update-stock-name');
       const selectedName = select.value;
-      const ingredient = Object.values(stockIngredients).find(ing => ing && ing.name === selectedName);
+      const ingredient = Object.values(stockIngredients).find(ing => ing.name === selectedName);
       if (ingredient) {
         document.getElementById('update-stock-unit').value = ingredient.unit || '';
         document.getElementById('update-stock-threshold').value = ingredient.threshold || '';
@@ -1110,7 +1110,7 @@
     window.populateStockDropdown = () => {
       const select = document.getElementById('update-stock-name');
       select.innerHTML = '<option value="">انتخاب ماده اولیه</option>';
-      Object.values(stockIngredients).filter(ing => ing && ing.name).forEach(ing => {
+      Object.values(stockIngredients).forEach(ing => {
         select.innerHTML += `<option value="${ing.name}">${ing.name}</option>`;
       });
     };
@@ -1118,7 +1118,7 @@
     window.populatePurchaseDropdown = () => {
       const select = document.getElementById('purchase-stock-name');
       select.innerHTML = '<option value="">انتخاب ماده اولیه</option>';
-      Object.values(stockIngredients).filter(ing => ing && ing.name).forEach(ing => {
+      Object.values(stockIngredients).forEach(ing => {
         select.innerHTML += `<option value="${ing.name}">${ing.name}</option>`;
       });
       updatePurchaseUnit();
@@ -1145,7 +1145,7 @@
       const select = document.getElementById('purchase-stock-name');
       const unitInput = document.getElementById('purchase-unit');
       const selectedName = select.value;
-      const ingredient = Object.values(stockIngredients).find(ing => ing && ing.name === selectedName);
+      const ingredient = Object.values(stockIngredients).find(ing => ing.name === selectedName);
       unitInput.value = ingredient ? ingredient.unit : '';
     };
 
@@ -1253,7 +1253,6 @@
         const container = document.getElementById('stockItems');
         container.innerHTML = '';
         Object.entries(stockData).forEach(([key, stock]) => {
-          if (!stock || !stock.name) return;
           const div = document.createElement('div');
           div.className = 'stock-item-card';
           div.innerHTML = `
@@ -1372,7 +1371,7 @@
       newRow.innerHTML = `
         <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
           <option value="">انتخاب ماده اولیه</option>
-          ${Object.values(stockIngredients).filter(ing => ing && ing.name).map(ing => `<option value="${ing.name}">${ing.name}</option>`).join('')}
+          ${Object.values(stockIngredients).map(ing => `<option value="${ing.name}">${ing.name}</option>`).join('')}
         </select>
         <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" />
         <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" readonly />
@@ -1384,7 +1383,7 @@
     window.updateUnit = (key, index) => {
       const select = document.getElementById(`edit-ing-name-${key}-${index}`);
       const unitInput = document.getElementById(`edit-ing-unit-${key}-${index}`);
-      const selectedIngredient = Object.values(stockIngredients).find(ing => ing && ing.name === select.value);
+      const selectedIngredient = Object.values(stockIngredients).find(ing => ing.name === select.value);
       unitInput.value = selectedIngredient ? selectedIngredient.unit : '';
     };
 
@@ -1396,6 +1395,40 @@
       onValue(menuRef, snap => {
         const data = snap.val() || {};
         const container = document.getElementById('menuItems');
+
+        onValue(ordersRef, snap => {
+          const ordersData = snap.val() || {};
+          onValue(stockRef, stockSnap => {
+            const stockData = snap.val() || {};
+            const inventory = {};
+            Object.values(ordersData).forEach(order => {
+              Object.values(order.items).forEach(item => {
+                const menuItem = Object.values(data).find(m => m.name === item.name);
+                if (menuItem && menuItem.ingredients) {
+                  Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
+                    if (!inventory[ingName]) {
+                      inventory[ingName] = { stock: 0, consumed: 0, unit: ingData.unit, threshold: ingData.threshold || 0 };
+                    }
+                    inventory[ingName].consumed += item.qty * ingData.quantity;
+                  });
+                }
+              });
+            });
+            Object.values(stockData).forEach(stock => {
+              if (inventory[stock.name]) {
+                inventory[stock.name].stock = stock.quantity;
+                inventory[stock.name].unit = stock.unit;
+                inventory[stock.name].threshold = stock.threshold;
+              } else {
+                inventory[stock.name] = { 
+                  stock: stock.quantity || 0, 
+                  consumed: 0, 
+                  unit: stock.unit, 
+                  threshold: stock.threshold || 0 
+                };
+              }
+            });
+          }, { onlyOnce: true });
 
           container.innerHTML = '';
           Object.entries(data).sort((a,b)=> (a[1].position||0)-(b[1].position||0)).forEach(([key, item]) => {
@@ -1419,7 +1452,7 @@
                   <div class="ingredient-row">
                     <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
                       <option value="">انتخاب ماده اولیه</option>
-                      ${Object.values(stockIngredients).filter(ing => ing && ing.name).map(ing => `<option value="${ing.name}" ${ingName === ing.name ? 'selected' : ''}>${ing.name}</option>`).join('')}
+                      ${Object.values(stockIngredients).map(ing => `<option value="${ing.name}" ${ingName === ing.name ? 'selected' : ''}>${ing.name}</option>`).join('')}
                     </select>
                     <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" value="${ingData.quantity || 0}" />
                     <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" value="${ingData.unit || ''}" readonly />
@@ -1475,6 +1508,7 @@
               container.appendChild(div);
             }
           });
+        });
       });
     };
 
@@ -1552,27 +1586,75 @@
       }, { onlyOnce: true });
     };
 
-    window.generateShoppingList = () => {
-      onValue(stockRef, snap => {
-        const stockData = snap.val() || {};
-        const lowStockWarnings = [];
-        Object.values(stockData).forEach(stock => {
-          if (!stock || !stock.name) return;
-          const quantity = Number(stock.quantity) || 0;
-          const threshold = Number(stock.threshold) || 0;
-          if (quantity < threshold) {
-            lowStockWarnings.push(`${stock.name}: ${quantity.toFixed(2)} ${stock.unit || ''} (کمتر از آستانه ${threshold.toFixed(2)} ${stock.unit || ''})`);
-          }
+    // Legacy Café Terras inventory model: stock baseline minus recipe consumption
+    // from settled orders. This intentionally mirrors the original three-file app.
+    function calculateLegacyInventory(stockData, ordersData, menuData) {
+      const inventory = {};
+
+      Object.entries(stockData || {}).forEach(([stockKey, stock]) => {
+        if (!stock || !stock.name) return;
+        inventory[stock.name] = {
+          stock: Number(stock.quantity) || 0,
+          consumed: 0,
+          unit: stock.unit || '',
+          threshold: Number(stock.threshold) || 0
+        };
+      });
+
+      Object.values(ordersData || {}).forEach(order => {
+        if (!order || !order.items) return;
+        Object.values(order.items).forEach(item => {
+          if (!item) return;
+          const menuItem = Object.values(menuData || {}).find(m => m && m.name === item.name);
+          if (!menuItem || !menuItem.ingredients) return;
+          Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
+            if (!inventory[ingName]) {
+              inventory[ingName] = {
+                stock: 0,
+                consumed: 0,
+                unit: (ingData && ingData.unit) || '',
+                threshold: Number((ingData && ingData.threshold) || 0)
+              };
+            }
+            inventory[ingName].consumed += (Number(item.qty) || 0) * (Number(ingData && ingData.quantity) || 0);
+          });
         });
-        if (lowStockWarnings.length === 0) {
-          alert('هیچ ماده اولیه‌ای به سطح هشدار نرسیده است.');
-          return;
-        }
-        const listText = `لیست خرید:\n${lowStockWarnings.join('\n')}`;
-        if (navigator.share) {
-          navigator.share({ title: 'لیست خرید کافه تراس', text: listText })
-            .catch(error => { console.error('خطا در اشتراک‌گذاری', error); alert(listText); });
-        } else alert(listText);
+      });
+
+      return inventory;
+    }
+
+    window.generateShoppingList = () => {
+      onValue(ordersRef, ordersSnap => {
+        const ordersData = ordersSnap.val() || {};
+        onValue(stockRef, stockSnap => {
+          const stockData = stockSnap.val() || {};
+          onValue(menuRef, menuSnap => {
+            const menuData = menuSnap.val() || {};
+            const inventory = calculateLegacyInventory(stockData, ordersData, menuData);
+            const lowStockWarnings = [];
+
+            Object.entries(inventory).forEach(([name, data]) => {
+              const remaining = data.stock - data.consumed;
+              if (remaining < data.threshold) {
+                lowStockWarnings.push(`${name}: ${remaining.toFixed(2)} ${data.unit} (کمتر از آستانه ${data.threshold} ${data.unit})`);
+              }
+            });
+
+            if (lowStockWarnings.length === 0) {
+              alert('هیچ موردی به سطح هشدار نرسیده است.');
+              return;
+            }
+            const listText = `لیست خرید:\n${lowStockWarnings.join('\n')}`;
+            if (navigator.share) {
+              navigator.share({ title: 'لیست خرید کافه تراس', text: listText })
+                .then(() => console.log('با موفقیت به اشتراک گذاشته شد'))
+                .catch(error => { console.error('خطا در اشتراک‌گذاری', error); alert(listText); });
+            } else {
+              alert(listText);
+            }
+          }, { onlyOnce: true });
+        }, { onlyOnce: true });
       }, { onlyOnce: true });
     };
 
@@ -1580,25 +1662,31 @@
       document.getElementById('overlay').style.display = 'block';
       const modal = document.getElementById('reportModal');
       modal.style.display = 'block';
-      modal.innerHTML = `<h3>وضعیت موجودی فعلی</h3><button onclick="closeAllModals()">بستن</button><button onclick="loadInventoryModal()">به‌روزرسانی</button>`;
-      onValue(stockRef, stockSnap => {
-        const stockData = stockSnap.val() || {};
-        const rows = Object.values(stockData).filter(stock => stock && stock.name);
-        if (!rows.length) {
-          modal.innerHTML += '<p>هنوز ماده اولیه‌ای ثبت نشده است.</p>';
-          return;
-        }
-        rows.forEach(stock => {
-          const quantity = Number(stock.quantity) || 0;
-          const threshold = Number(stock.threshold) || 0;
-          modal.innerHTML += `
-            <div class="inventory-card">
-              <strong>${stock.name}</strong>
-              <div>موجودی فعلی: ${quantity.toFixed(2)} ${stock.unit || ''}</div>
-              <div>آستانه هشدار: ${threshold.toFixed(2)} ${stock.unit || ''}</div>
-              ${quantity < threshold ? `<div style="color:red;">هشدار: موجودی کمتر از آستانه است!</div>` : ''}
-            </div>`;
-        });
+      modal.innerHTML = `<h3>وضعیت موجودی</h3><button onclick="closeAllModals()">بستن</button><button onclick="loadInventoryModal()">به‌روزرسانی</button>`;
+
+      onValue(menuRef, menuSnap => {
+        const menuData = menuSnap.val() || {};
+        onValue(ordersRef, ordersSnap => {
+          const ordersData = ordersSnap.val() || {};
+          onValue(stockRef, stockSnap => {
+            const stockData = stockSnap.val() || {};
+            const inventory = calculateLegacyInventory(stockData, ordersData, menuData);
+
+            Object.entries(inventory).forEach(([ingName, ingData]) => {
+              const remaining = ingData.stock - ingData.consumed;
+              modal.innerHTML += `
+                <div class="inventory-card">
+                  <strong>${ingName}</strong>
+                  <div>موجودی اولیه: ${ingData.stock.toFixed(2)} ${ingData.unit}</div>
+                  <div>مصرف‌شده: ${ingData.consumed.toFixed(2)} ${ingData.unit}</div>
+                  <div>باقیمانده: ${remaining.toFixed(2)} ${ingData.unit}</div>
+                  <div>آستانه هشدار: ${ingData.threshold.toFixed(2)} ${ingData.unit}</div>
+                  ${remaining < ingData.threshold ? `<div style="color: red;">هشدار: موجودی کمتر از آستانه است!</div>` : ''}
+                </div>
+              `;
+            });
+          }, { onlyOnce: true });
+        }, { onlyOnce: true });
       }, { onlyOnce: true });
     };
 
