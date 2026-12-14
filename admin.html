@@ -1,4 +1,43 @@
-<!DOCTYPE html>
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -203,8 +242,6 @@
       <a href="https://console.firebase.google.com/project/cafeterrasapp" target="_blank"><button>Firebase Console</button></a>
       <a href="https://github.com/cafeterras" target="_blank"><button>GitHub</button></a>
       <a href="https://arash-sepehrara.imgbb.com" target="_blank"><button>imgbb</button></a>
-      <a href="orders.html"><button>صفحه سفارش‌ها</button></a>
-      <a href="index.html"><button>منوی مشتری</button></a>
     </div>
     <div class="tab-menu">
       <button class="tab-button active" onclick="showTab('menu')">مدیریت منو</button>
@@ -262,6 +299,7 @@
       <input id="add-name" placeholder="نام" />
       <input id="add-desc" placeholder="توضیحات" />
       <input id="add-price" placeholder="قیمت (تومان)" type="number" />
+      <input id="add-img" placeholder="آدرس تصویر" />
       <input id="add-position" placeholder="ترتیب" type="number" />
       <select id="add-category">
         <option value="">انتخاب دسته‌بندی</option>
@@ -278,7 +316,7 @@
         <option value="">انتخاب وضعیت</option>
         <option value="Available">موجود</option>
         <option value="Not Available">ناموجود</option>
-        <option value="Coming soon">به‌زودی</option>
+        <option value="Coming Soon">به‌زودی</option>
       </select>
       <div class="item-actions">
         <button onclick="saveItem()">ذخیره</button>
@@ -404,8 +442,7 @@
 
     const db = getDatabase(app);
     const menuRef = ref(db, 'menuItems');
-    // هم‌مسیر با index.html و orders.html — سفارش‌های مشتری در pendingOrders ذخیره می‌شوند
-    const ordersRef = ref(db, 'pendingOrders');
+    const ordersRef = ref(db, 'orders');
     const stockRef = ref(db, 'stock');
     const costsRef = ref(db, 'costs');
 
@@ -417,7 +454,7 @@
     "price": 170000,
     "position": 1,
     "status": "Available",
-    "desc": "اسپرسویی با ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ متعادل، خوش‌عطر و با کرمای مطلوب.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -430,7 +467,7 @@
     "price": 230000,
     "position": 2,
     "status": "Available",
-    "desc": "دو شات اسپرسو از ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ غلیظ و پرقدرت.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -443,7 +480,7 @@
     "price": 250000,
     "position": 3,
     "status": "Available",
-    "desc": "اسپرسو ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، همراه آب داغ؛ طعمی متعادل و روان.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -454,7 +491,7 @@
     "price": 320000,
     "position": 4,
     "status": "Available",
-    "desc": "اسپرسو ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، با شیر بخارداده‌شده و فوم لطیف.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -465,7 +502,7 @@
     "price": 300000,
     "position": 5,
     "status": "Available",
-    "desc": "ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر بخارداده‌شده و فوم شیر.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -476,7 +513,7 @@
     "price": 350000,
     "position": 6,
     "status": "Available",
-    "desc": "ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شکلات و شیر؛ قهوه‌ای با طعم شکلاتی.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -487,7 +524,7 @@
     "price": 360000,
     "position": 7,
     "status": "Available",
-    "desc": "اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر و طعم کارامل.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -498,7 +535,7 @@
     "price": 200000,
     "position": 8,
     "status": "Available",
-    "desc": "قهوه ترک با ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا؛ عطر دلنشین و بافتی غلیظ.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -509,7 +546,7 @@
     "price": 260000,
     "position": 9,
     "status": "Available",
-    "desc": "اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا، آب و یخ؛ خنک و سرحال‌کننده.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -520,7 +557,7 @@
     "price": 330000,
     "position": 10,
     "status": "Available",
-    "desc": "اسپرسوی ترکیبی ۷۰٪ عربیکا و ۳۰٪ روبوستا با شیر سرد و یخ.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -531,7 +568,7 @@
     "price": 370000,
     "position": 11,
     "status": "Available",
-    "desc": "ترکیب اسپرسوی ۷۰٪ عربیکا و ۳۰٪ روبوستا، شکلات، شیر و یخ.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -542,7 +579,7 @@
     "price": 320000,
     "position": 12,
     "status": "Available",
-    "desc": "ترکیب بستنی و اسپرسوی تازه از قهوه ۷۰٪ عربیکا و ۳۰٪ روبوستا.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -553,7 +590,7 @@
     "price": 250000,
     "position": 13,
     "status": "Available",
-    "desc": "نوشیدنی گرم ماسالا با طعم ادویه‌های معطر، بدون شکر افزوده.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -564,7 +601,7 @@
     "price": 280000,
     "position": 14,
     "status": "Available",
-    "desc": "نوشیدنی گرم و شکلاتی با بافتی لطیف و طعمی دلنشین.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -575,7 +612,7 @@
     "price": 220000,
     "position": 15,
     "status": "Available",
-    "desc": "چای گرم و خوش‌عطر، مناسب یک استراحت کوتاه.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -586,7 +623,7 @@
     "price": 250000,
     "position": 16,
     "status": "Available",
-    "desc": "ترکیبی گرم و معطر از گیاهان دم‌کرده؛ انتخابی آرامش‌بخش.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -597,7 +634,7 @@
     "price": 270000,
     "position": 17,
     "status": "Available",
-    "desc": "چای کرک گرم و معطر با طعمی غنی و ادویه‌ای.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -608,7 +645,7 @@
     "price": 260000,
     "position": 18,
     "status": "Available",
-    "desc": "نوشیدنی خنک با طعم لیموترش تازه؛ ترش و گوارا.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -619,7 +656,7 @@
     "price": 290000,
     "position": 19,
     "status": "Available",
-    "desc": "نوشیدنی خنک با لیموترش و برگ نعناع تازه؛ ترش، معطر و گوارا.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -630,7 +667,7 @@
     "price": 290000,
     "position": 20,
     "status": "Available",
-    "desc": "نوشیدنی خنک با زنجبیل تازه و لیموترش؛ طعمی تند و ترش و باطراوت.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -644,7 +681,7 @@
     "price": 260000,
     "position": 21,
     "status": "Available",
-    "desc": "نوشیدنی خنک با طعم میوه‌ای زردآلو؛ شیرین و گوارا.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -658,7 +695,7 @@
     "price": 270000,
     "position": 22,
     "status": "Available",
-    "desc": "نوشیدنی گازدار و خنک با طعم پرتقال سرخ.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -672,7 +709,7 @@
     "price": 260000,
     "position": 23,
     "status": "Available",
-    "desc": "نوشیدنی خنک با طعم آلبالو و لیموترش؛ ملس و باطراوت.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -686,7 +723,7 @@
     "price": 290000,
     "position": 24,
     "status": "Available",
-    "desc": "نوشیدنی خنک و میوه‌ای با حال‌وهوای استوایی.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -700,7 +737,7 @@
     "price": 120000,
     "position": 25,
     "status": "Available",
-    "desc": "آب گازدار با طعم لیمو؛ خنک و گوارا.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -713,7 +750,7 @@
     "price": 110000,
     "position": 26,
     "status": "Available",
-    "desc": "آب گازدار خنک و ساده.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -726,7 +763,7 @@
     "price": 210000,
     "position": 27,
     "status": "Available",
-    "desc": "نوشیدنی انرژی‌زای بسته‌بندی‌شده.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -741,7 +778,7 @@
     "price": 190000,
     "position": 28,
     "status": "Available",
-    "desc": "نوشیدنی مالت تیره و خنک.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -756,7 +793,7 @@
     "price": 140000,
     "position": 29,
     "status": "Available",
-    "desc": "نوشابه گازدار کوکاکولا، سرو به‌صورت خنک.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -770,7 +807,7 @@
     "price": 140000,
     "position": 30,
     "status": "Available",
-    "desc": "نوشابه گازدار بدون قند کوکاکولا زیرو، سرو به‌صورت خنک.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -785,7 +822,7 @@
     "price": 45000,
     "position": 31,
     "status": "Available",
-    "desc": "آب آشامیدنی بسته‌بندی‌شده.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -799,7 +836,7 @@
     "price": 290000,
     "position": 32,
     "status": "Available",
-    "desc": "املت گرم و تازه؛ انتخابی کلاسیک برای صبحانه.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -810,7 +847,7 @@
     "price": 210000,
     "position": 33,
     "status": "Available",
-    "desc": "تخم‌مرغ نیمرو، آماده و سرو‌شده به‌صورت تازه.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -821,7 +858,7 @@
     "price": 320000,
     "position": 34,
     "status": "Available",
-    "desc": "ترکیب سوسیس و تخم‌مرغ؛ یک صبحانه گرم و سیرکننده.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -835,7 +872,7 @@
     "price": 270000,
     "position": 35,
     "status": "Available",
-    "desc": "عدسی گرم و مقوی؛ مناسب یک صبحانه ساده و دلچسب.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -846,7 +883,7 @@
     "price": 650000,
     "position": 36,
     "status": "Available",
-    "desc": "برگر با ۱۵۰ گرم گوشت تازه و خالص؛ تهیه‌شده برای طعمی اصیل و گوشتی.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -857,7 +894,7 @@
     "price": 400000,
     "position": 37,
     "status": "Available",
-    "desc": "هات‌داگ گرم و تازه، انتخابی خوش‌خوراک برای یک وعده سبک.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -870,7 +907,7 @@
     "price": 250000,
     "position": 38,
     "status": "Available",
-    "desc": "سیب‌زمینی سرخ‌کرده با بافتی طلایی و ترد.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": [
@@ -885,7 +922,7 @@
     "price": 210000,
     "position": 39,
     "status": "Available",
-    "desc": "کیک تازه روز؛ نوع کیک با توجه به موجودی روز تغییر می‌کند.",
+    "desc": "",
     "img": "",
     "ingredients": {},
     "aliases": []
@@ -900,7 +937,7 @@
     }
 
     window.syncFinalMenu = () => {
-      if (!confirm("منوی Firebase با فهرست نهایی ۳۹ آیتمی هماهنگ شود؟\nقیمت‌ها، دسته‌بندی‌ها و توضیحات آیتم‌ها به‌روزرسانی می‌شوند. آیتم‌های خارج از فهرست حذف نمی‌شوند؛ بایگانی می‌شوند تا سوابق و دستور تهیه باقی بماند.")) return;
+      if (!confirm("منوی Firebase با فهرست نهایی ۳۹ آیتمی هماهنگ شود؟\nقیمت‌ها و دسته‌بندی‌ها به‌روزرسانی می‌شوند. آیتم‌های خارج از فهرست حذف نمی‌شوند؛ بایگانی می‌شوند تا سوابق و دستور تهیه باقی بماند.")) return;
       onValue(menuRef, snap => {
         const existing = snap.val() || {};
         const updates = {};
@@ -921,8 +958,8 @@
             updates[`menuItems/${key}/category`] = t.category;
             updates[`menuItems/${key}/position`] = t.position;
             updates[`menuItems/${key}/status`] = item.status === "Not Available" ? "Not Available" : "Available";
-            updates[`menuItems/${key}/desc`] = t.desc;
-            updates[`menuItems/${key}/img`] = "";
+            if (item.desc === undefined) updates[`menuItems/${key}/desc`] = "";
+            if (item.img === undefined) updates[`menuItems/${key}/img`] = "";
             if (item.ingredients === undefined) updates[`menuItems/${key}/ingredients`] = {};
           } else {
             updates[`menuItems/${key}/status`] = "Archived";
@@ -976,11 +1013,12 @@
       const name = document.getElementById('add-name').value.trim();
       const desc = document.getElementById('add-desc').value.trim();
       const price = parseInt(document.getElementById('add-price').value);
+      const img = document.getElementById('add-img').value.trim();
       const position = parseInt(document.getElementById('add-position').value);
       const category = document.getElementById('add-category').value;
       const status = document.getElementById('add-status').value;
-      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است.");
-      const data = { name, desc, price, img: "", position, category, status, ingredients: {} };
+      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است؛ تصویر اختیاری است.");
+      const data = { name, desc, price, img, position, category, status, ingredients: {} };
       push(menuRef, data).then(() => {
         closeModal('add-item-modal');
         resetForm();
@@ -988,7 +1026,7 @@
     };
 
     window.resetForm = () => {
-      ['add-name', 'add-desc', 'add-price', 'add-position', 'add-category', 'add-status'].forEach(id => document.getElementById(id).value = '');
+      ['add-name', 'add-desc', 'add-price', 'add-img', 'add-position', 'add-category', 'add-status'].forEach(id => document.getElementById(id).value = '');
     };
 
     window.saveStock = () => {
@@ -1018,7 +1056,7 @@
     window.loadStockDetails = () => {
       const select = document.getElementById('update-stock-name');
       const selectedName = select.value;
-      const ingredient = Object.values(stockIngredients).find(ing => ing.name === selectedName);
+      const ingredient = Object.values(stockIngredients).find(ing => ing && ing.name === selectedName);
       if (ingredient) {
         document.getElementById('update-stock-unit').value = ingredient.unit || '';
         document.getElementById('update-stock-threshold').value = ingredient.threshold || '';
@@ -1037,7 +1075,7 @@
       const unit = document.getElementById('update-stock-unit').value.trim();
       const threshold = parseFloat(document.getElementById('update-stock-threshold').value);
       if (!name || !unit || !threshold) return alert("نام، واحد و آستانه الزامی است.");
-
+      
       onValue(stockRef, snap => {
         const stockData = snap.val() || {};
         const stockKey = Object.keys(stockData).find(key => stockData[key].name === name);
@@ -1072,7 +1110,7 @@
     window.populateStockDropdown = () => {
       const select = document.getElementById('update-stock-name');
       select.innerHTML = '<option value="">انتخاب ماده اولیه</option>';
-      Object.values(stockIngredients).forEach(ing => {
+      Object.values(stockIngredients).filter(ing => ing && ing.name).forEach(ing => {
         select.innerHTML += `<option value="${ing.name}">${ing.name}</option>`;
       });
     };
@@ -1080,7 +1118,7 @@
     window.populatePurchaseDropdown = () => {
       const select = document.getElementById('purchase-stock-name');
       select.innerHTML = '<option value="">انتخاب ماده اولیه</option>';
-      Object.values(stockIngredients).forEach(ing => {
+      Object.values(stockIngredients).filter(ing => ing && ing.name).forEach(ing => {
         select.innerHTML += `<option value="${ing.name}">${ing.name}</option>`;
       });
       updatePurchaseUnit();
@@ -1107,7 +1145,7 @@
       const select = document.getElementById('purchase-stock-name');
       const unitInput = document.getElementById('purchase-unit');
       const selectedName = select.value;
-      const ingredient = Object.values(stockIngredients).find(ing => ing.name === selectedName);
+      const ingredient = Object.values(stockIngredients).find(ing => ing && ing.name === selectedName);
       unitInput.value = ingredient ? ingredient.unit : '';
     };
 
@@ -1147,7 +1185,7 @@
       const costKey = document.getElementById('edit-cost-select').value;
       const type = document.getElementById('edit-cost-type').value;
       if (!costKey) return alert("لطفاً یک هزینه برای ویرایش انتخاب کنید.");
-
+      
       if (type === 'purchase') {
         const ingredient = document.getElementById('edit-cost-ingredient').value.trim();
         const quantity = parseFloat(document.getElementById('edit-cost-quantity').value);
@@ -1215,6 +1253,7 @@
         const container = document.getElementById('stockItems');
         container.innerHTML = '';
         Object.entries(stockData).forEach(([key, stock]) => {
+          if (!stock || !stock.name) return;
           const div = document.createElement('div');
           div.className = 'stock-item-card';
           div.innerHTML = `
@@ -1333,7 +1372,7 @@
       newRow.innerHTML = `
         <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
           <option value="">انتخاب ماده اولیه</option>
-          ${Object.values(stockIngredients).map(ing => `<option value="${ing.name}">${ing.name}</option>`).join('')}
+          ${Object.values(stockIngredients).filter(ing => ing && ing.name).map(ing => `<option value="${ing.name}">${ing.name}</option>`).join('')}
         </select>
         <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" />
         <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" readonly />
@@ -1345,7 +1384,7 @@
     window.updateUnit = (key, index) => {
       const select = document.getElementById(`edit-ing-name-${key}-${index}`);
       const unitInput = document.getElementById(`edit-ing-unit-${key}-${index}`);
-      const selectedIngredient = Object.values(stockIngredients).find(ing => ing.name === select.value);
+      const selectedIngredient = Object.values(stockIngredients).find(ing => ing && ing.name === select.value);
       unitInput.value = selectedIngredient ? selectedIngredient.unit : '';
     };
 
@@ -1357,94 +1396,84 @@
       onValue(menuRef, snap => {
         const data = snap.val() || {};
         const container = document.getElementById('menuItems');
-        container.innerHTML = '';
 
-        Object.entries(data)
-          .sort((a, b) => (a[1].position || 0) - (b[1].position || 0))
-          .forEach(([key, item]) => {
-            if (currentFilter !== 'all' && item.category !== currentFilter) return;
-
-            const categoryLabel = {
-              hot_coffee: 'قهوه‌های گرم',
-              iced_coffee: 'قهوه‌های سرد',
-              hot_drink: 'نوشیدنی‌های گرم',
-              cold_drink: 'نوشیدنی‌های خنک',
-              drinks: 'نوشیدنی',
-              breakfast: 'صبحانه',
-              food: 'غذا و میان‌وعده',
-              cakes: 'کیک و شیرینی'
-            }[item.category] || 'نامشخص';
-
-            const statusText =
-              item.status === 'Archived' ? 'بایگانی‌شده' :
-              item.status === 'Not Available' ? 'ناموجود' :
-              (item.status === 'Coming Soon' || item.status === 'Coming soon') ? 'به‌زودی' :
-              'موجود';
-
-            let ingredientsHtml = '';
-            const ingredients = item.ingredients || {};
-            Object.entries(ingredients).forEach(([ingName, ingData], index) => {
-              ingredientsHtml += `
-                <div class="ingredient-row">
-                  <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
-                    <option value="">انتخاب ماده اولیه</option>
-                    ${Object.values(stockIngredients).map(ing =>
-                      `<option value="${ing.name}" ${ingName === ing.name ? 'selected' : ''}>${ing.name}</option>`
-                    ).join('')}
+          container.innerHTML = '';
+          Object.entries(data).sort((a,b)=> (a[1].position||0)-(b[1].position||0)).forEach(([key, item]) => {
+            if (currentFilter === 'all' || item.category === currentFilter) {
+              const categoryLabel = {
+                'hot_coffee': 'قهوه‌های گرم',
+                'iced_coffee': 'قهوه‌های سرد',
+                'hot_drink': 'نوشیدنی‌های گرم',
+                'cold_drink': 'نوشیدنی‌های خنک',
+                'drinks': 'نوشیدنی',
+                'breakfast': 'صبحانه',
+                'food': 'غذا و میان‌وعده',
+                'cakes': 'کیک و شیرینی'
+              }[item.category] || 'نامشخص';
+              const div = document.createElement('div');
+              div.className = 'item-card';
+              let ingredientsHtml = '';
+              const ingredients = item.ingredients || {};
+              Object.entries(ingredients).forEach(([ingName, ingData], index) => {
+                ingredientsHtml += `
+                  <div class="ingredient-row">
+                    <select id="edit-ing-name-${key}-${index}" onchange="updateUnit('${key}', ${index})">
+                      <option value="">انتخاب ماده اولیه</option>
+                      ${Object.values(stockIngredients).filter(ing => ing && ing.name).map(ing => `<option value="${ing.name}" ${ingName === ing.name ? 'selected' : ''}>${ing.name}</option>`).join('')}
+                    </select>
+                    <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" value="${ingData.quantity || 0}" />
+                    <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" value="${ingData.unit || ''}" readonly />
+                    <button onclick="removeIngredientRow(this)">حذف</button>
+                  </div>
+                `;
+              });
+              div.innerHTML = `
+                <img src="${item.img}" class="item-img" />
+                <strong>${item.name}</strong>
+                <div>${item.desc}</div>
+                <div>${item.price.toLocaleString('fa-IR')} تومان</div>
+                <div>دسته‌بندی: ${categoryLabel}</div>
+                <div>وضعیت: ${item.status === 'Archived' ? 'بایگانی‌شده' : (item.status || 'موجود')}</div>
+                <div class="item-actions">
+                  <button onclick="toggleEdit('${key}')">ویرایش</button>
+                  <button onclick="duplicateItem('${key}')">کپی</button>
+                  <button onclick="deleteItem('${key}')">حذف</button>
+                  <button onclick="moveItem('${key}', -1)">⬆️</button>
+                  <button onclick="moveItem('${key}', 1)">⬇️</button>
+                </div>
+                <div class="edit-form" id="edit-form-${key}">
+                  <input id="edit-name-${key}" placeholder="نام" value="${item.name || ''}" />
+                  <input id="edit-desc-${key}" placeholder="توضیحات" value="${item.desc || ''}" />
+                  <input id="edit-price-${key}" placeholder="قیمت (تومان)" type="number" value="${item.price || ''}" />
+                  <input id="edit-img-${key}" placeholder="آدرس تصویر" value="${item.img || ''}" />
+                  <input id="edit-position-${key}" placeholder="ترتیب" type="number" value="${item.position || ''}" />
+                  <select id="edit-category-${key}">
+                    <option value="hot_coffee" ${item.category === 'hot_coffee' ? 'selected' : ''}>قهوه‌های گرم</option>
+                    <option value="iced_coffee" ${item.category === 'iced_coffee' ? 'selected' : ''}>قهوه‌های سرد</option>
+                    <option value="hot_drink" ${item.category === 'hot_drink' ? 'selected' : ''}>نوشیدنی‌های گرم</option>
+                    <option value="cold_drink" ${item.category === 'cold_drink' ? 'selected' : ''}>نوشیدنی‌های خنک</option>
+                    <option value="drinks" ${item.category === 'drinks' ? 'selected' : ''}>نوشیدنی</option>
+                    <option value="breakfast" ${item.category === 'breakfast' ? 'selected' : ''}>صبحانه</option>
+                    <option value="food" ${item.category === 'food' ? 'selected' : ''}>غذا و میان‌وعده</option>
+                    <option value="cakes" ${item.category === 'cakes' ? 'selected' : ''}>کیک و شیرینی</option>
                   </select>
-                  <input id="edit-ing-quantity-${key}-${index}" placeholder="مقدار" type="number" step="0.01" value="${ingData.quantity || 0}" />
-                  <input id="edit-ing-unit-${key}-${index}" placeholder="واحد" value="${ingData.unit || ''}" readonly />
-                  <button onclick="removeIngredientRow(this)">حذف</button>
+                  <select id="edit-status-${key}">
+                    <option value="Available" ${item.status === 'Available' ? 'selected' : ''}>موجود</option>
+                    <option value="Not Available" ${item.status === 'Not Available' ? 'selected' : ''}>ناموجود</option>
+                    <option value="Coming Soon" ${item.status === 'Coming Soon' ? 'selected' : ''}>به‌زودی</option>
+                    <option value="Archived" ${item.status === 'Archived' ? 'selected' : ''}>بایگانی‌شده</option>
+                  </select>
+                  <strong>مواد اولیه</strong>
+                  <div id="ingredients-container-${key}">
+                    ${ingredientsHtml}
+                  </div>
+                  <button class="add-ingredient-btn" onclick="addIngredientRow('${key}')">افزودن ماده اولیه</button>
+                  <button onclick="saveEdit('${key}')">ذخیره</button>
+                  <button onclick="cancelEdit('${key}')">لغو</button>
                 </div>
               `;
-            });
-
-            const div = document.createElement('div');
-            div.className = 'item-card';
-            div.innerHTML = `
-              <strong>${item.name || ''}</strong>
-              <div>${item.desc || ''}</div>
-              <div>${(item.price || 0).toLocaleString('fa-IR')} تومان</div>
-              <div>دسته‌بندی: ${categoryLabel}</div>
-              <div>وضعیت: ${statusText}</div>
-              <div class="item-actions">
-                <button onclick="toggleEdit('${key}')">ویرایش</button>
-                <button onclick="duplicateItem('${key}')">کپی</button>
-                <button onclick="deleteItem('${key}')">حذف</button>
-                <button onclick="moveItem('${key}', -1)">⬆️</button>
-                <button onclick="moveItem('${key}', 1)">⬇️</button>
-              </div>
-              <div class="edit-form" id="edit-form-${key}">
-                <input id="edit-name-${key}" placeholder="نام" value="${(item.name || '').replace(/"/g, '&quot;')}" />
-                <input id="edit-desc-${key}" placeholder="توضیحات" value="${(item.desc || '').replace(/"/g, '&quot;')}" />
-                <input id="edit-price-${key}" placeholder="قیمت (تومان)" type="number" value="${item.price || ''}" />
-                <input id="edit-position-${key}" placeholder="ترتیب" type="number" value="${item.position || ''}" />
-                <select id="edit-category-${key}">
-                  <option value="hot_coffee" ${item.category === 'hot_coffee' ? 'selected' : ''}>قهوه‌های گرم</option>
-                  <option value="iced_coffee" ${item.category === 'iced_coffee' ? 'selected' : ''}>قهوه‌های سرد</option>
-                  <option value="hot_drink" ${item.category === 'hot_drink' ? 'selected' : ''}>نوشیدنی‌های گرم</option>
-                  <option value="cold_drink" ${item.category === 'cold_drink' ? 'selected' : ''}>نوشیدنی‌های خنک</option>
-                  <option value="drinks" ${item.category === 'drinks' ? 'selected' : ''}>نوشیدنی</option>
-                  <option value="breakfast" ${item.category === 'breakfast' ? 'selected' : ''}>صبحانه</option>
-                  <option value="food" ${item.category === 'food' ? 'selected' : ''}>غذا و میان‌وعده</option>
-                  <option value="cakes" ${item.category === 'cakes' ? 'selected' : ''}>کیک و شیرینی</option>
-                </select>
-                <select id="edit-status-${key}">
-                  <option value="Available" ${!item.status || item.status === 'Available' ? 'selected' : ''}>موجود</option>
-                  <option value="Not Available" ${item.status === 'Not Available' ? 'selected' : ''}>ناموجود</option>
-                  <option value="Coming soon" ${(item.status === 'Coming Soon' || item.status === 'Coming soon') ? 'selected' : ''}>به‌زودی</option>
-                  <option value="Archived" ${item.status === 'Archived' ? 'selected' : ''}>بایگانی‌شده</option>
-                </select>
-                <strong>مواد اولیه</strong>
-                <div id="ingredients-container-${key}">
-                  ${ingredientsHtml}
-                </div>
-                <button class="add-ingredient-btn" onclick="addIngredientRow('${key}')">افزودن ماده اولیه</button>
-                <button onclick="saveEdit('${key}')">ذخیره</button>
-                <button onclick="cancelEdit('${key}')">لغو</button>
-              </div>
-            `;
-            container.appendChild(div);
+              container.appendChild(div);
+            }
           });
       });
     };
@@ -1462,10 +1491,11 @@
       const name = document.getElementById(`edit-name-${key}`).value.trim();
       const desc = document.getElementById(`edit-desc-${key}`).value.trim();
       const price = parseInt(document.getElementById(`edit-price-${key}`).value);
+      const img = document.getElementById(`edit-img-${key}`).value.trim();
       const position = parseInt(document.getElementById(`edit-position-${key}`).value);
       const category = document.getElementById(`edit-category-${key}`).value;
       const status = document.getElementById(`edit-status-${key}`).value;
-      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است.");
+      if (!name || !Number.isFinite(price) || price <= 0 || !category || !status) return alert("نام، قیمت، دسته‌بندی و وضعیت الزامی است؛ تصویر اختیاری است.");
       const ingredients = {};
       let index = 0;
       while (document.getElementById(`edit-ing-name-${key}-${index}`)) {
@@ -1484,7 +1514,7 @@
           return;
         }
       }
-      const data = { name, desc, price, img: "", position, category, status, ingredients };
+      const data = { name, desc, price, img, position, category, status, ingredients };
       update(ref(db, `menuItems/${key}`), data);
       toggleEdit(key);
     };
@@ -1523,63 +1553,26 @@
     };
 
     window.generateShoppingList = () => {
-      onValue(ordersRef, snap => {
-        const ordersData = snap.val() || {};
-        onValue(stockRef, stockSnap => {
-          const stockData = stockSnap.val() || {};
-          const inventory = {};
-          onValue(menuRef, menuSnap => {
-            const menuData = menuSnap.val() || {};
-            Object.values(ordersData).forEach(order => {
-              Object.values(order.items || {}).forEach(item => {
-                if (!item || !item.name) return;
-                const menuItem = Object.values(menuData).find(m => m.name === item.name);
-                if (menuItem && menuItem.ingredients) {
-                  Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
-                    if (!inventory[ingName]) {
-                      inventory[ingName] = { stock: 0, consumed: 0, unit: ingData.unit, threshold: ingData.threshold || 0 };
-                    }
-                    inventory[ingName].consumed += (item.qty || 0) * (ingData.quantity || 0);
-                  });
-                }
-              });
-            });
-            Object.values(stockData).forEach(stock => {
-              if (inventory[stock.name]) {
-                inventory[stock.name].stock = stock.quantity;
-                inventory[stock.name].unit = stock.unit;
-                inventory[stock.name].threshold = stock.threshold;
-              } else {
-                inventory[stock.name] = {
-                  stock: stock.quantity || 0,
-                  consumed: 0,
-                  unit: stock.unit,
-                  threshold: stock.threshold || 0
-                };
-              }
-            });
-            const lowStockWarnings = [];
-            Object.entries(inventory).forEach(([name, data]) => {
-              const remaining = data.stock - data.consumed;
-              if (remaining < data.threshold) {
-                lowStockWarnings.push(`${name}: ${remaining.toFixed(2)} ${data.unit} (کمتر از آستانه ${data.threshold} ${data.unit})`);
-              }
-            });
-            if (lowStockWarnings.length === 0) {
-              alert('هیچ موردی به سطح هشدار نرسیده است.');
-              return;
-            }
-            const listText = `لیست خرید:\n${lowStockWarnings.join('\n')}`;
-            if (navigator.share) {
-              navigator.share({
-                title: 'لیست خرید کافه تراس',
-                text: listText
-              }).catch(() => alert(listText));
-            } else {
-              alert(listText);
-            }
-          }, { onlyOnce: true });
-        }, { onlyOnce: true });
+      onValue(stockRef, snap => {
+        const stockData = snap.val() || {};
+        const lowStockWarnings = [];
+        Object.values(stockData).forEach(stock => {
+          if (!stock || !stock.name) return;
+          const quantity = Number(stock.quantity) || 0;
+          const threshold = Number(stock.threshold) || 0;
+          if (quantity < threshold) {
+            lowStockWarnings.push(`${stock.name}: ${quantity.toFixed(2)} ${stock.unit || ''} (کمتر از آستانه ${threshold.toFixed(2)} ${stock.unit || ''})`);
+          }
+        });
+        if (lowStockWarnings.length === 0) {
+          alert('هیچ ماده اولیه‌ای به سطح هشدار نرسیده است.');
+          return;
+        }
+        const listText = `لیست خرید:\n${lowStockWarnings.join('\n')}`;
+        if (navigator.share) {
+          navigator.share({ title: 'لیست خرید کافه تراس', text: listText })
+            .catch(error => { console.error('خطا در اشتراک‌گذاری', error); alert(listText); });
+        } else alert(listText);
       }, { onlyOnce: true });
     };
 
@@ -1587,55 +1580,25 @@
       document.getElementById('overlay').style.display = 'block';
       const modal = document.getElementById('reportModal');
       modal.style.display = 'block';
-      modal.innerHTML = `<h3>وضعیت موجودی</h3><button onclick="closeAllModals()">بستن</button><button onclick="loadInventoryModal()">به‌روزرسانی</button>`;
-
-      onValue(menuRef, menuSnap => {
-        const menuData = menuSnap.val() || {};
-        onValue(ordersRef, ordersSnap => {
-          const ordersData = ordersSnap.val() || {};
-          onValue(stockRef, stockSnap => {
-            const stockData = stockSnap.val() || {};
-            const inventory = {};
-
-            Object.entries(stockData).forEach(([stockKey, stock]) => {
-              inventory[stock.name] = {
-                stock: stock.quantity || 0,
-                consumed: 0,
-                unit: stock.unit || '',
-                threshold: stock.threshold || 0
-              };
-            });
-
-            Object.values(ordersData).forEach(order => {
-              Object.values(order.items || {}).forEach(item => {
-                if (!item || !item.name) return;
-                const menuItem = Object.values(menuData).find(m => m.name === item.name);
-                if (menuItem && menuItem.ingredients) {
-                  Object.entries(menuItem.ingredients).forEach(([ingName, ingData]) => {
-                    if (!inventory[ingName]) {
-                      inventory[ingName] = { stock: 0, consumed: 0, unit: ingData.unit || '', threshold: 0 };
-                    }
-                    inventory[ingName].consumed += (item.qty || 0) * (ingData.quantity || 0);
-                  });
-                }
-              });
-            });
-
-            Object.entries(inventory).forEach(([ingName, ingData]) => {
-              const remaining = ingData.stock - ingData.consumed;
-              modal.innerHTML += `
-                <div class="inventory-card">
-                  <strong>${ingName}</strong>
-                  <div>موجودی اولیه: ${ingData.stock.toFixed(2)} ${ingData.unit}</div>
-                  <div>مصرف‌شده: ${ingData.consumed.toFixed(2)} ${ingData.unit}</div>
-                  <div>باقیمانده: ${remaining.toFixed(2)} ${ingData.unit}</div>
-                  <div>آستانه هشدار: ${ingData.threshold.toFixed(2)} ${ingData.unit}</div>
-                  ${remaining < ingData.threshold ? `<div style="color: red;">هشدار: موجودی کمتر از آستانه است!</div>` : ''}
-                </div>
-              `;
-            });
-          }, { onlyOnce: true });
-        }, { onlyOnce: true });
+      modal.innerHTML = `<h3>وضعیت موجودی فعلی</h3><button onclick="closeAllModals()">بستن</button><button onclick="loadInventoryModal()">به‌روزرسانی</button>`;
+      onValue(stockRef, stockSnap => {
+        const stockData = stockSnap.val() || {};
+        const rows = Object.values(stockData).filter(stock => stock && stock.name);
+        if (!rows.length) {
+          modal.innerHTML += '<p>هنوز ماده اولیه‌ای ثبت نشده است.</p>';
+          return;
+        }
+        rows.forEach(stock => {
+          const quantity = Number(stock.quantity) || 0;
+          const threshold = Number(stock.threshold) || 0;
+          modal.innerHTML += `
+            <div class="inventory-card">
+              <strong>${stock.name}</strong>
+              <div>موجودی فعلی: ${quantity.toFixed(2)} ${stock.unit || ''}</div>
+              <div>آستانه هشدار: ${threshold.toFixed(2)} ${stock.unit || ''}</div>
+              ${quantity < threshold ? `<div style="color:red;">هشدار: موجودی کمتر از آستانه است!</div>` : ''}
+            </div>`;
+        });
       }, { onlyOnce: true });
     };
 
@@ -1687,8 +1650,7 @@
         let totalSales = 0;
         Object.values(ordersData).forEach(order => {
           Object.values(order.items || {}).forEach(item => {
-            if (!item) return;
-            totalSales += (item.qty || 0) * (item.price || 0);
+            totalSales += item.qty * item.price;
           });
         });
 
