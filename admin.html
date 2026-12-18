@@ -422,14 +422,6 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { getDatabase, ref, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-    const auth = getAuth();
-    await setPersistence(auth, browserSessionPersistence);
-    const adminEmail = prompt("ایمیل مدیر Firebase:");
-    const adminPassword = prompt("رمز عبور مدیر Firebase:");
-    if (!adminEmail || !adminPassword) throw new Error("Admin login cancelled");
-    const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
-    if (credential.user.uid !== "klt8QejsIzb4qtDUeQkbhln7yq22") { await auth.signOut(); throw new Error("Unauthorized admin UID"); }
-
     const app = initializeApp({
       apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
       authDomain: "cafeterrasapp.firebaseapp.com",
@@ -439,6 +431,13 @@
       messagingSenderId: "574400800164",
       appId: "1:574400800164:web:fc4bd509e158a6fbeecd31"
     });
+    const auth = getAuth(app);
+    await setPersistence(auth, browserSessionPersistence);
+    const adminEmail = prompt("ایمیل مدیر Firebase:");
+    const adminPassword = prompt("رمز عبور مدیر Firebase:");
+    if (!adminEmail || !adminPassword) throw new Error("Admin login cancelled");
+    const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
+    if (credential.user.uid !== "klt8QejsIzb4qtDUeQkbhln7yq22") { await auth.signOut(); throw new Error("Unauthorized admin UID"); }
 
     const db = getDatabase(app);
     const menuRef = ref(db, 'menuItems');
