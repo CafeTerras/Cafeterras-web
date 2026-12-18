@@ -389,6 +389,7 @@
   </section>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { getDatabase, ref, onValue, push, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -402,6 +403,8 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    await signInAnonymously(auth);
     const db = getDatabase(app);
     const itemsRef = ref(db, 'menuItems');
     const pendingOrdersRef = ref(db, 'pendingOrders');
@@ -640,17 +643,6 @@
         .catch((error) => {
           console.error("خطا در ثبت سفارش:", error.message);
           alert("خطا در ثبت سفارش! برای جزئیات، کنسول را بررسی کنید.");
-        });
-    };
-
-    window.confirmOrder = (key) => {
-      update(ref(db, `pendingOrders/${key}`), { status: "confirmed" })
-        .then(() => {
-          showNotification("سفارش با موفقیت تأیید شد!");
-        })
-        .catch((error) => {
-          console.error("خطا در تأیید سفارش:", error.message);
-          alert("خطا در تأیید سفارش! برای جزئیات، کنسول را بررسی کنید.");
         });
     };
 

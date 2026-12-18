@@ -228,15 +228,7 @@
   </style>
 </head>
 <body>
-  <script>
-    const password = prompt("Enter admin password:");
-    if (password !== "1816") {
-      document.body.innerHTML = "<h2 style='text-align:center;color:red;'>Unauthorized Access</h2>";
-      throw new Error("Unauthorized");
-    }
-  </script>
-
-  <header class="sticky-header">
+<header class="sticky-header">
     <h2><span class="header-box">Café Terras Menu Management</span></h2>
     <div class="header-links">
       <a href="https://console.firebase.google.com/project/cafeterrasapp" target="_blank"><button>Firebase Console</button></a>
@@ -428,7 +420,15 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { getDatabase, ref, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    const auth = getAuth();
+    await setPersistence(auth, browserSessionPersistence);
+    const adminEmail = prompt("ایمیل مدیر Firebase:");
+    const adminPassword = prompt("رمز عبور مدیر Firebase:");
+    if (!adminEmail || !adminPassword) throw new Error("Admin login cancelled");
+    const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
+    if (credential.user.uid !== "klt8QejsIzb4qtDUeQkbhln7yq22") { await auth.signOut(); throw new Error("Unauthorized admin UID"); }
 
     const app = initializeApp({
       apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",

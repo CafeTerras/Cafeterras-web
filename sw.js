@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cafe-terras-shell-v01';
+const CACHE_NAME = 'cafe-terras-shell-v02';
 const CORE_FILES = [
   './app.html','./app.css','./app.js','./app.webmanifest',
   './index_next.html','./index_offline_next.html','./lounge.html','./intelligence.html',

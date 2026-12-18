@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "menuItems": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    },
+    "pendingOrders": {
+      ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
+      "$orderId": {
+        ".write": "(auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.child('status').val() === 'pending')",
+        ".validate": "newData.hasChildren(['date','time','receipt','items','status']) && newData.child('status').val() === 'pending'",
+        "items": {
+          "$itemId": {
+            ".validate": "newData.hasChildren(['name','qty','price']) && newData.child('name').isString() && newData.child('qty').isNumber() && newData.child('qty').val() > 0 && newData.child('price').isNumber() && newData.child('price').val() >= 0"
+          }
+        }
+      }
+    },
+    "orders": {
+      ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    },
+    "stock": {
+      ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    },
+    "costs": {
+      ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    }
+  }
+}
