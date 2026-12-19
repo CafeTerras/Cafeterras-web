@@ -1076,7 +1076,7 @@
       if (!name || !unit || !threshold) return alert("نام، واحد و آستانه الزامی است.");
       
       onValue(stockRef, snap => {
-        const stockData = snap.val() || {};
+       const stockData = stockSnap.val() || {};
         const stockKey = Object.keys(stockData).find(key => stockData[key].name === name);
         if (stockKey) {
           const currentQuantity = stockData[stockKey].quantity || 0;
@@ -1248,7 +1248,7 @@
 
     window.loadStockItems = () => {
       onValue(stockRef, snap => {
-        const stockData = snap.val() || {};
+        const stockData = stockSnap.val() || {};
         const container = document.getElementById('stockItems');
         container.innerHTML = '';
         Object.entries(stockData).forEach(([key, stock]) => {
@@ -1398,7 +1398,7 @@
         onValue(ordersRef, snap => {
           const ordersData = snap.val() || {};
           onValue(stockRef, stockSnap => {
-            const stockData = snap.val() || {};
+            const stockData = stockSnap.val() || {};
             const inventory = {};
             Object.values(ordersData).forEach(order => {
               Object.values(order.items).forEach(item => {
