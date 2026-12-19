@@ -1,302 +1,65 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>گزارش فاکتورها - کافه تراس</title>
-  <style>
-    body { font-family: sans-serif; background: #ffecb3; padding: 16px; }
-    h2 { text-align: center; color: #1A237E; margin-bottom: 8px;}
-    #reportModal { background: #fff; border-radius: 12px; padding: 20px; max-width: 1000px; margin: auto; }
-    select, input { padding: 8px; border-radius: 6px; border: 1px solid #ccc; margin: 4px; }
-    button { background: #1A237E; color: white; border: none; border-radius: 8px; padding: 8px 14px; margin: 6px; cursor: pointer; }
-    .shift-header { background: #1A237E; color: #fff; padding: 8px 12px; border-radius: 8px; margin-top: 12px; font-weight: bold; }
-    .report-item { background: #f7f7f7; border-radius: 8px; padding: 10px; margin-top: 8px; }
-    .total-report { font-weight: bold; margin-top: 8px; color: #1A237E; }
-    .controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-start; margin-bottom:10px; }
-    .small-btn { padding:6px 10px; border-radius:6px; background:#4CAF50; color:#fff; border:none; cursor:pointer; }
-    .delete-btn { background:#D32F2F; color:#fff; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; }
-    pre { white-space: pre-wrap; font-family: inherit; }
-    @media (max-width:600px){
-      .controls { flex-direction:column; align-items:stretch; }
-    }
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش فروش و حسابداری | Café Terras</title>
+<style>
+:root{--navy:#173b67;--blue:#245b91;--pale:#edf4fa;--line:#dce5ed;--ink:#203040;--muted:#667788;--green:#16794a;--red:#b33a3a}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:var(--ink);font-family:Tahoma,Arial,sans-serif;padding:18px}
+.wrap{max-width:1250px;margin:auto}.top{background:linear-gradient(120deg,#15385f,#2b669b);color:white;padding:22px;border-radius:16px;margin-bottom:16px}.top h1{font-size:23px;margin:0 0 7px}.top p{margin:0;color:#e2edf7;font-size:13px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 3px 12px #173b6709}.filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;min-width:190px}label{font-size:12px;color:var(--muted)}select,input,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #cbd6e0;background:white;color:var(--ink)}button{cursor:pointer;background:var(--navy);color:white;border:0;padding:10px 15px}button.secondary{background:#e8eff6;color:var(--navy);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:wait}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;min-height:100px}.card .label{font-size:12px;color:var(--muted);margin-bottom:10px}.card .value{font-size:21px;font-weight:bold;direction:ltr;text-align:right;white-space:nowrap}.card small{display:block;color:var(--muted);font-size:11px;margin-top:7px}.positive{color:var(--green)}.negative{color:var(--red)}
+h2{font-size:17px;color:var(--navy);margin:0 0 13px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:540px;font-size:13px}th,td{padding:10px 9px;border-bottom:1px solid #e8edf2;text-align:right;white-space:nowrap}th{background:#f1f5f9;color:#344d66;font-weight:bold}td.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}.empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}.note{font-size:12px;line-height:1.9;color:#596b7d;background:#f6f9fc;border-right:3px solid #83a9ca;padding:10px 12px;border-radius:7px}.status{font-size:13px;color:var(--muted);padding:10px}.error{color:var(--red)}.pill{display:inline-block;background:#eaf2f8;color:#28577f;border-radius:20px;padding:4px 9px;font-size:11px}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}@media(max-width:480px){body{padding:9px}.cards{grid-template-columns:1fr 1fr}.card{padding:11px}.card .value{font-size:16px}.top{padding:17px}.top h1{font-size:19px}.field{min-width:100%}}
+</style>
 </head>
-<body>
-  <h2>📊 گزارش فاکتورها - کافه تراس</h2>
-
-  <div id="reportModal">
-    <div class="controls">
-      <label for="dateFilter">تاریخ (انتخاب چندتایی):</label>
-      <select id="dateFilter" multiple onchange="renderReport()" style="min-width:200px"></select>
-
-      <input type="text" id="searchBox" placeholder="جستجو در توضیحات فاکتورها..." oninput="renderReport()" style="min-width:220px" />
-
-      <button id="refreshBtn" class="small-btn">بروزرسانی</button>
-      <button id="showAllBtn" class="small-btn" onclick="clearFilters()">نمایش تمام تاریخ‌ها</button>
-    </div>
-
-    <div id="reportContent"></div>
-  </div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-    import { getDatabase, ref, onValue, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-
-    // ---------- تنظیمات Firebase ----------
-    const firebaseConfig = {
-      apiKey: "AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ",
-      authDomain: "cafeterrasapp.firebaseapp.com",
-      databaseURL: "https://cafeterrasapp-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "cafeterrasapp",
-      storageBucket: "cafeterrasapp.appspot.com",
-      messagingSenderId: "574400800164",
-      appId: "1:574400800164:web:fc4bd509e158a6fbeecd31"
-    };
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    await setPersistence(auth, browserSessionPersistence);
-    const adminEmail = prompt("ایمیل مدیر Firebase:");
-    const adminPassword = prompt("رمز عبور مدیر Firebase:");
-    if (!adminEmail || !adminPassword) throw new Error("Admin login cancelled");
-    const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
-    if (credential.user.uid !== "klt8QejsIzb4qtDUeQkbhln7yq22") { await auth.signOut(); throw new Error("Unauthorized admin UID"); }
-
-    const db = getDatabase(app);
-    const ordersRef = ref(db, "orders");
-
-    // ---------- المان‌ها ----------
-    const dateFilter = document.getElementById("dateFilter");
-    const searchBox = document.getElementById("searchBox");
-    const reportContent = document.getElementById("reportContent");
-    const refreshBtn = document.getElementById("refreshBtn");
-
-    // ---------- تبدیل ارقام فارسی به انگلیسی ----------
-    function persianToEnglishDigits(str) {
-      if (!str && str !== "") return str;
-      const persian = "۰۱۲۳۴۵۶۷۸۹";
-      const english = "0123456789";
-      return String(str).split("").map(ch => {
-        const idx = persian.indexOf(ch);
-        return idx >= 0 ? english[idx] : ch;
-      }).join("");
-    }
-
-    // ---------- تبدیل زمان فارسی "۱۹:۴۱:۱۳" به دقیقه از شروع روز ----------
-    function timeStringToMinutes(timeStr) {
-      if (!timeStr) return null;
-      // ممکنه کاراکترهای فاصله یا فارسی داشته باشه، تمام ارقام رو به انگلیسی تبدیل کن
-      const cleaned = persianToEnglishDigits(timeStr.trim());
-      const parts = cleaned.split(":");
-      if (parts.length < 2) return null;
-      const h = parseInt(parts[0], 10);
-      const m = parseInt(parts[1], 10) || 0;
-      return (isNaN(h) || isNaN(m)) ? null : (h * 60 + m);
-    }
-
-    // ---------- تعیین شیفت براساس دقیقه از روز ----------
-    // تعریف مورد نظر: شیفت صبح = 09:00 تا 16:59 (9*60 .. <17*60)
-    // شیفت شب = 00:00 تا 02:59 و 17:00 تا 23:59 همان روز
-    function getShiftFromTimeStr(timeStr) {
-      const minutes = timeStringToMinutes(timeStr);
-      if (minutes === null) return null;
-      if (minutes >= 9 * 60 && minutes < 17 * 60) return "شیفت صبح";
-      if ((minutes >= 0 && minutes < 3 * 60) || (minutes >= 17 * 60 && minutes <= 23 * 60 + 59)) return "شیفت شب";
-      return null;
-    }
-
-    // ---------- پر کردن لیست تاریخ‌ها ----------
-    function populateDateFilter() {
-      onValue(ordersRef, (snap) => {
-        const data = snap.val() || {};
-        const dates = new Set();
-        Object.values(data).forEach(order => {
-          if (order && order.date) dates.add(order.date);
-        });
-        // پاک کردن و افزودن گزینه‌ها
-        dateFilter.innerHTML = "";
-        const sorted = Array.from(dates).sort((a,b) => a < b ? -1 : 1); // ترتیب رشته‌ای کافی است برای تاریخ شمسی در فرمت یکنواخت
-        sorted.forEach(d => {
-          const opt = document.createElement("option");
-          opt.value = d;
-          opt.textContent = d;
-          dateFilter.appendChild(opt);
-        });
-      }, { onlyOnce: true });
-    }
-
-    // ---------- پاک کردن فیلترها ----------
-    function clearFilters() {
-      // لغو انتخاب هر گزینه در select
-      for (let i = 0; i < dateFilter.options.length; i++) {
-        dateFilter.options[i].selected = false;
-      }
-      searchBox.value = "";
-      renderReport();
-    }
-
-    // ---------- محاسبه مجموع یک فاکتور ----------
-    function computeOrderTotal(order) {
-      if (!order) return 0;
-      let itemsTotal = 0;
-      if (order.items) {
-        // items ممکن است شیء با کلیدهای تصادفی باشد
-        Object.values(order.items).forEach(it => {
-          const qty = Number(it.qty) || 0;
-          const price = Number(it.price) || 0;
-          itemsTotal += qty * price;
-        });
-      }
-      const extra = Number(order.extra?.amount) || 0;
-      const discount = Number(order.discount) || 0;
-      return itemsTotal + extra - discount;
-    }
-
-    // ---------- رندر گزارش تفکیکی بر اساس شیفت‌ها ----------
-    function renderReport() {
-      onValue(ordersRef, (snap) => {
-        const data = snap.val() || {};
-        const selectedDates = Array.from(dateFilter.selectedOptions).map(o => o.value);
-        const searchTerm = (searchBox.value || "").trim().toLowerCase();
-
-        // ساختار: grouped[shift][date] = [orders...]
-        const grouped = { "شیفت صبح": {}, "شیفت شب": {} };
-        let grandMorning = 0, grandNight = 0;
-
-        Object.entries(data).forEach(([key, order]) => {
-          if (!order) return;
-          const date = order.date; // تاریخ شمسی مثل "۱۴۰۴/۰۵/۱۸"
-          const time = order.time; // زمان فارسی مثل "۱۹:۴۱:۱۳"
-          if (!date || !time) return;
-
-          // فیلتر بر اساس تاریخ انتخاب‌شده (اگر انتخاب شده باشند)
-          if (selectedDates.length > 0 && !selectedDates.includes(date)) return;
-
-          // جستجو: در customerNote (توضیحات) یا در receipt (در صورت نیاز) نگاه می‌کنیم
-          const note = (order.customerNote || "").toString().toLowerCase();
-          const receipt = (order.receipt || "").toString().toLowerCase();
-          if (searchTerm) {
-            if (!(note.includes(searchTerm) || receipt.includes(searchTerm))) {
-              return; // اگر شامل جستجو نبود، از نتایج حذف کن
-            }
-          }
-
-          const shift = getShiftFromTimeStr(time);
-          if (!shift) return;
-
-          if (!grouped[shift][date]) grouped[shift][date] = [];
-          grouped[shift][date].push({ key, ...order });
-        });
-
-        // حالا نمایش
-        reportContent.innerHTML = "";
-
-        // سربرگ شیفت صبح
-        const morningHeader = document.createElement("div");
-        morningHeader.className = "shift-header";
-        morningHeader.textContent = "🌅 شیفت صبح — 09:00 تا 16:59";
-        reportContent.appendChild(morningHeader);
-
-        // هر تاریخ در شیفت صبح
-        const morningDates = Object.keys(grouped["شیفت صبح"]).sort();
-        if (morningDates.length === 0) {
-          const p = document.createElement("div"); p.textContent = "فاکتوری در شیفت صبح یافت نشد."; reportContent.appendChild(p);
-        }
-        morningDates.forEach(date => {
-          const list = grouped["شیفت صبح"][date];
-          let dateTotal = 0;
-          list.forEach(order => {
-            const total = computeOrderTotal(order);
-            dateTotal += total;
-            const box = document.createElement("div");
-            box.className = "report-item";
-            box.innerHTML = `<div><strong>تاریخ: ${date} — زمان: ${order.time}</strong></div>
-                             <pre>${order.receipt || ""}</pre>
-                             <div>جمع فاکتور: ${total.toLocaleString()} تومان</div>
-                             <div style="margin-top:6px"><button class="delete-btn" onclick="deleteInvoice('${order.key}')">حذف فاکتور</button></div>`;
-            reportContent.appendChild(box);
-          });
-          const sumDiv = document.createElement("div");
-          sumDiv.className = "total-report";
-          sumDiv.textContent = `جمع فروش ${date} (صبح): ${dateTotal.toLocaleString()} تومان`;
-          reportContent.appendChild(sumDiv);
-          grandMorning += dateTotal;
-        });
-
-        // فاصله
-        reportContent.appendChild(document.createElement("hr"));
-
-        // سربرگ شیفت شب
-        const nightHeader = document.createElement("div");
-        nightHeader.className = "shift-header";
-        nightHeader.textContent = "🌙 شیفت شب — 00:00 تا 02:59 و 17:00 تا 23:59 (همان روز)";
-        reportContent.appendChild(nightHeader);
-
-        // هر تاریخ در شیفت شب
-        const nightDates = Object.keys(grouped["شیفت شب"]).sort();
-        if (nightDates.length === 0) {
-          const p = document.createElement("div"); p.textContent = "فاکتوری در شیفت شب یافت نشد."; reportContent.appendChild(p);
-        }
-        nightDates.forEach(date => {
-          const list = grouped["شیفت شب"][date];
-          let dateTotal = 0;
-          list.forEach(order => {
-            const total = computeOrderTotal(order);
-            dateTotal += total;
-            const box = document.createElement("div");
-            box.className = "report-item";
-            box.innerHTML = `<div><strong>تاریخ: ${date} — زمان: ${order.time}</strong></div>
-                             <pre>${order.receipt || ""}</pre>
-                             <div>جمع فاکتور: ${total.toLocaleString()} تومان</div>
-                             <div style="margin-top:6px"><button class="delete-btn" onclick="deleteInvoice('${order.key}')">حذف فاکتور</button></div>`;
-            reportContent.appendChild(box);
-          });
-          const sumDiv = document.createElement("div");
-          sumDiv.className = "total-report";
-          sumDiv.textContent = `جمع فروش ${date} (شب): ${dateTotal.toLocaleString()} تومان`;
-          reportContent.appendChild(sumDiv);
-          grandNight += dateTotal;
-        });
-
-        // جمع کل هر شیفت و نهایی
-        const separator = document.createElement("div");
-        separator.style.marginTop = "12px";
-        reportContent.appendChild(separator);
-
-        const totalsBox = document.createElement("div");
-        totalsBox.className = "total-report";
-        totalsBox.textContent = `جمع کل فروش — صبح: ${grandMorning.toLocaleString()} تومان  |  شب: ${grandNight.toLocaleString()} تومان  |  مجموع: ${(grandMorning + grandNight).toLocaleString()} تومان`;
-        reportContent.appendChild(totalsBox);
-      }, { onlyOnce: true });
-    }
-
-    // ---------- حذف فاکتور (از orders) ----------
-    window.deleteInvoice = (key) => {
-      if (!confirm("آیا مایل به حذف این فاکتور هستید؟")) return;
-      remove(ref(db, `orders/${key}`))
-        .then(() => {
-          alert("فاکتور حذف شد.");
-          populateDateFilter();
-          renderReport();
-        })
-        .catch(err => {
-          console.error(err);
-          alert("خطا در حذف فاکتور.");
-        });
-    };
-
-    // ---------- رویدادها ----------
-    refreshBtn.onclick = () => { populateDateFilter(); renderReport(); };
-    searchBox.addEventListener("keyup", (e) => {
-      // اگر اینتر زد، رندر مجدد کن
-      if (e.key === "Enter") renderReport();
-    });
-
-    // اجرا در بارگذاری صفحه
-    populateDateFilter();
-    renderReport();
-
-  </script>
-</body>
-</html>
+<body><main class="wrap">
+<header class="top"><h1>گزارش فروش و حسابداری</h1><p>Café Terras · فروش، هزینه‌ها و مانده عملیاتی بر اساس فاکتورهای تسویه‌شده</p></header>
+<section class="panel"><div class="filters">
+<div class="field"><label for="period">دوره گزارش</label><select id="period"><option value="all">تمام دوره‌ها</option><option value="month">ماه انتخابی</option></select></div>
+<div class="field"><label for="month">ماه شمسی</label><select id="month"><option value="">در حال دریافت اطلاعات...</option></select></div>
+<button id="refresh">به‌روزرسانی</button><button class="secondary" id="export">خروجی CSV</button>
+</div><div class="status" id="status">در حال اتصال به پایگاه داده...</div></section>
+<section class="cards" id="summaryCards">
+<div class="card"><div class="label">فروش خالص</div><div class="value">—</div></div><div class="card"><div class="label">هزینه‌های ثبت‌شده</div><div class="value">—</div></div><div class="card"><div class="label">مانده عملیاتی</div><div class="value">—</div></div><div class="card"><div class="label">تعداد فاکتور</div><div class="value">—</div></div>
+</section>
+<section class="grid2">
+<div class="panel"><h2>خلاصه فروش</h2><div id="salesBreakdown" class="empty">در انتظار اطلاعات</div></div>
+<div class="panel"><h2>خلاصه هزینه‌ها</h2><div id="costBreakdown" class="empty">در انتظار اطلاعات</div></div>
+</section>
+<section class="panel"><h2>گزارش روزانه</h2><div class="table-wrap" id="dailyTable"></div></section>
+<section class="panel"><h2>گزارش ماهانه</h2><div class="table-wrap" id="monthlyTable"></div></section>
+<section class="panel"><h2>جزئیات هزینه‌ها</h2><div class="table-wrap" id="costTable"></div></section>
+<section class="panel"><div class="note"><strong>نکته حسابداری:</strong> «مانده عملیاتی» در این گزارش برابر است با فروش خالص فاکتورهای تسویه‌شده منهای تمام هزینه‌هایی که در پنل ثبت شده‌اند (از جمله خرید مواد اولیه). این عدد سود خالص حسابداری یا سود هر محصول نیست؛ چون بهای تمام‌شده رسپی‌ها، موجودی اول و پایان دوره، حقوق، استهلاک، مالیات و هزینه‌های ثبت‌نشده هنوز در محاسبه جداگانه لحاظ نمی‌شوند. هزینه‌ها بر اساس تاریخ ثبت‌شده در فرم هزینه محاسبه می‌شوند.</div></section>
+</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,setPersistence,browserSessionPersistence} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getDatabase,ref,get} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
+const firebaseConfig={apiKey:'AIzaSyAw0vcOTv4fYOlvQrWhzYEiWwykkd3FmuQ',authDomain:'cafeterrasapp.firebaseapp.com',databaseURL:'https://cafeterrasapp-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'cafeterrasapp',storageBucket:'cafeterrasapp.appspot.com',messagingSenderId:'574400800164',appId:'1:574400800164:web:fc4bd509e158a6fbeecd31'};
+const $=id=>document.getElementById(id);const fa=n=>Number(n||0).toLocaleString('fa-IR');const en=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const app=initializeApp(firebaseConfig),auth=getAuth(app);await setPersistence(auth,browserSessionPersistence);
+const email=prompt('ایمیل مدیر Firebase:');const password=prompt('رمز عبور مدیر Firebase:');
+if(!email||!password)throw new Error('ورود مدیر لغو شد');const credential=await signInWithEmailAndPassword(auth,email.trim(),password);if(credential.user.uid!=='klt8QejsIzb4qtDUeQkbhln7yq22'){await auth.signOut();throw new Error('دسترسی غیرمجاز');}
+const db=getDatabase(app);let orders={},costs={},lastRows=[];
+function g2j(gy,gm,gd){const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];let gy2=gm>2?gy+1:gy;let days=355666+365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+gdm[gm-1];let jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365;}let jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30);let jd=1+(days<186?days%31:(days-186)%30);return [jy,jm,jd];}
+function normalizeDate(raw){if(!raw)return null;let s=en(String(raw).trim()).replace(/[.]/g,'/').replace(/-/g,'/');let m=s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);if(!m)return null;let y=+m[1],mo=+m[2],d=+m[3];if(y>=1300&&y<=1600)return {year:y,month:mo,day:d,key:`${y}/${String(mo).padStart(2,'0')}/${String(d).padStart(2,'0')}`};if(y>=1900&&y<=2200){const j=g2j(y,mo,d);return {year:j[0],month:j[1],day:j[2],key:`${j[0]}/${String(j[1]).padStart(2,'0')}/${String(j[2]).padStart(2,'0')}`};}return null;}
+function money(n){return fa(Math.round(Number(n)||0))+' تومان'}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function orderTotal(o){let subtotal=0;Object.values(o?.items||{}).forEach(i=>subtotal+=(Number(i?.qty)||0)*(Number(i?.price)||0));return Math.max(0,subtotal+(Number(o?.extra?.amount)||0)-(Number(o?.discount)||0));}
+function getPeriodKey(raw){const d=normalizeDate(raw);return d?`${d.year}/${String(d.month).padStart(2,'0')}`:null;}
+function aggregate(){const selected=$('period').value==='month'?$('month').value:'';const salesByDay={},costByDay={},salesByMonth={},costByMonth={},categoryCosts={};let sales=0,costTotal=0,invoiceCount=0,cash=0,card=0,unclassified=0;
+Object.values(orders).forEach(o=>{if(!o)return;const dt=normalizeDate(o.date);if(!dt)return;const month=`${dt.year}/${String(dt.month).padStart(2,'0')}`;if(selected&&month!==selected)return;const total=orderTotal(o);sales+=total;invoiceCount++;salesByDay[dt.key]=(salesByDay[dt.key]||0)+total;salesByMonth[month]=(salesByMonth[month]||0)+total;const c=Number(o.cashAmount)||0,cc=Number(o.cardAmount)||0;if(c+cc>0){cash+=c;card+=cc;}else unclassified+=total;});
+Object.values(costs).forEach(c=>{if(!c)return;const dt=normalizeDate(c.date);if(!dt)return;const month=`${dt.year}/${String(dt.month).padStart(2,'0')}`;if(selected&&month!==selected)return;const amount=Number(c.amount)||0;costTotal+=amount;costByDay[dt.key]=(costByDay[dt.key]||0)+amount;costByMonth[month]=(costByMonth[month]||0)+amount;const cat=c.type==='purchase'?'خرید مواد اولیه':(c.category||'سایر هزینه‌ها');categoryCosts[cat]=(categoryCosts[cat]||0)+amount;});
+return {sales,costTotal,profit:sales-costTotal,invoiceCount,cash,card,unclassified,salesByDay,costByDay,salesByMonth,costByMonth,categoryCosts};}
+function table(headers,rows){if(!rows.length)return '<div class="empty">برای این دوره اطلاعاتی ثبت نشده است.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${i>0?'num':''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
+function render(){const a=aggregate();$('summaryCards').innerHTML=[['فروش خالص',money(a.sales),''],['هزینه‌های ثبت‌شده',money(a.costTotal),''],['مانده عملیاتی',money(a.profit),a.profit>=0?'positive':'negative'],['تعداد فاکتور',fa(a.invoiceCount),'']].map(x=>`<div class="card"><div class="label">${x[0]}</div><div class="value ${x[2]}">${x[1]}</div></div>`).join('');
+$('salesBreakdown').innerHTML=table(['عنوان','مبلغ'],[['فروش خالص',money(a.sales)],['دریافتی نقدی ثبت‌شده',money(a.cash)],['دریافتی کارت‌خوان ثبت‌شده',money(a.card)],['فاکتور با روش پرداخت نامشخص',money(a.unclassified)],['میانگین هر فاکتور',money(a.invoiceCount?a.sales/a.invoiceCount:0)]]);
+$('costBreakdown').innerHTML=table(['دسته هزینه','مبلغ'],Object.entries(a.categoryCosts).sort((x,y)=>y[1]-x[1]).map(([k,v])=>[esc(k),money(v)]));
+const days=[...new Set([...Object.keys(a.salesByDay),...Object.keys(a.costByDay)])].sort();$('dailyTable').innerHTML=table(['تاریخ شمسی','فروش','هزینه','مانده روز'],days.map(d=>[d,money(a.salesByDay[d]||0),money(a.costByDay[d]||0),money((a.salesByDay[d]||0)-(a.costByDay[d]||0))]));
+const months=[...new Set([...Object.keys(a.salesByMonth),...Object.keys(a.costByMonth)])].sort();$('monthlyTable').innerHTML=table(['ماه شمسی','فروش','هزینه','مانده عملیاتی'],months.map(m=>[m,money(a.salesByMonth[m]||0),money(a.costByMonth[m]||0),money((a.salesByMonth[m]||0)-(a.costByMonth[m]||0))]));
+const costRows=Object.entries(costs).map(([key,c])=>({key,c,dt:normalizeDate(c?.date)})).filter(x=>x.c&&x.dt&&(!$('month').value||$('period').value!=='month'||`${x.dt.year}/${String(x.dt.month).padStart(2,'0')}`===$('month').value)).sort((x,y)=>y.dt.key.localeCompare(x.dt.key)).map(({c,dt})=>[dt.key,esc(c.type==='purchase'?`خرید: ${c.ingredient||'مواد اولیه'} (${c.quantity||''} ${c.unit||''})`:`${c.category||'هزینه'}${c.desc?' - '+c.desc:''}`),money(c.amount)]);$('costTable').innerHTML=table(['تاریخ','شرح','مبلغ'],costRows);lastRows=[['گزارش روزانه'],['تاریخ','فروش','هزینه','مانده'],...days.map(d=>[d,a.salesByDay[d]||0,a.costByDay[d]||0,(a.salesByDay[d]||0)-(a.costByDay[d]||0)]),[],['گزارش ماهانه'],['ماه','فروش','هزینه','مانده'],...months.map(m=>[m,a.salesByMonth[m]||0,a.costByMonth[m]||0,(a.salesByMonth[m]||0)-(a.costByMonth[m]||0)]),[],['جزئیات هزینه‌ها'],['تاریخ','شرح','مبلغ'],...costRows.map(r=>[r[0],r[1],String(r[2]).replace(/[^0-9۰-۹]/g,'')])];}
+function fillMonths(){const set=new Set();Object.values(orders).forEach(o=>{const k=getPeriodKey(o?.date);if(k)set.add(k)});Object.values(costs).forEach(c=>{const k=getPeriodKey(c?.date);if(k)set.add(k)});const list=[...set].sort().reverse();$('month').innerHTML=list.length?list.map(m=>`<option value="${m}">${m}</option>`).join(''):'<option value="">اطلاعاتی نیست</option>';if(list.length){$('period').value='month';$('month').value=list[0];}render();}
+async function load(){const b=$('refresh');b.disabled=true;$('status').textContent='در حال دریافت فاکتورها و هزینه‌ها...';try{const [os,cs]=await Promise.all([get(ref(db,'orders')),get(ref(db,'costs'))]);orders=os.val()||{};costs=cs.val()||{};fillMonths();$('status').innerHTML=`دریافت شد: ${fa(Object.keys(orders).length)} فاکتور و ${fa(Object.keys(costs).length)} ردیف هزینه <span class="pill">اطلاعات زنده Firebase</span>`;}catch(e){console.error(e);$('status').textContent='خطا در دریافت اطلاعات. اتصال اینترنت، ورود مدیر و قوانین Firebase را بررسی کن.';$('status').classList.add('error');}finally{b.disabled=false;}}
+$('period').addEventListener('change',()=>{ $('month').disabled=$('period').value!=='month';render();});$('month').addEventListener('change',render);$('refresh').addEventListener('click',load);$('export').addEventListener('click',()=>{const csv='\ufeff'+lastRows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cafe-terras-financial-report.csv';a.click();URL.revokeObjectURL(url);});
+$('month').disabled=false;await load();
+</script></body></html>
