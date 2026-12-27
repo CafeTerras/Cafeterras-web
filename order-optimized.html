@@ -224,7 +224,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, setPersistence, browserSessionPersistence, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { getDatabase, ref, onValue, update, remove, push, get } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -238,12 +238,40 @@
     };
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const ADMIN_UID = "klt8QejsIzb4qtDUeQkbhln7yq22";
+
+    // Restore the existing admin session before requesting credentials.
     await setPersistence(auth, browserSessionPersistence);
-    const adminEmail = prompt("ایمیل مدیر Firebase:");
-    const adminPassword = prompt("رمز عبور مدیر Firebase:");
-    if (!adminEmail || !adminPassword) throw new Error("Admin login cancelled");
-    const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
-    if (credential.user.uid !== "klt8QejsIzb4qtDUeQkbhln7yq22") { await auth.signOut(); throw new Error("Unauthorized admin UID"); }
+    const existingUser = await new Promise((resolve, reject) => {
+      let unsubscribe = () => {};
+      unsubscribe = onAuthStateChanged(auth, (user) => {
+        unsubscribe();
+        resolve(user);
+      }, (error) => {
+        unsubscribe();
+        reject(error);
+      });
+    });
+
+    let adminUser = existingUser;
+    if (adminUser && adminUser.uid !== ADMIN_UID) {
+      await auth.signOut();
+      adminUser = null;
+    }
+
+    // Login prompt appears only when no valid admin session exists.
+    if (!adminUser) {
+      const adminEmail = prompt("ایمیل مدیر Firebase:");
+      const adminPassword = prompt("رمز عبور مدیر Firebase:");
+      if (!adminEmail || !adminPassword) throw new Error("Admin login cancelled");
+      const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
+      adminUser = credential.user;
+    }
+
+    if (!adminUser || adminUser.uid !== ADMIN_UID) {
+      await auth.signOut();
+      throw new Error("Unauthorized admin UID");
+    }
 
     const db = getDatabase(app);
     const pendingOrdersRef = ref(db, 'pendingOrders');
