@@ -262,6 +262,42 @@
       <span style="font-size:12px;color:#59666b">آیتم‌های قدیمی خارج از فهرست حذف نمی‌شوند؛ برای حفظ سوابق بایگانی می‌شوند.</span>
     </div>
     <div id="menuItems"></div>
+
+    <div class="item-card" id="categoryDiscountPanel" style="margin:14px 0;padding:14px;border:1px solid #c8dce8;">
+      <h4 style="margin:0 0 8px;color:#123B5D;">تخفیف زمان‌دار دسته‌بندی‌ها</h4>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;">
+        <label>دسته‌بندی
+          <select id="discount-category" style="width:100%;">
+            <option value="hot_coffee">قهوه‌های گرم</option>
+            <option value="iced_coffee">قهوه‌های سرد</option>
+            <option value="hot_drink">نوشیدنی‌های گرم</option>
+            <option value="cold_drink">نوشیدنی‌های خنک</option>
+            <option value="drinks">نوشیدنی</option>
+            <option value="breakfast">صبحانه</option>
+            <option value="food">غذا و میان‌وعده</option>
+            <option value="cakes">کیک و شیرینی</option>
+          </select>
+        </label>
+        <label>درصد تخفیف
+          <input id="discount-percent" type="number" min="0" max="100" step="0.1" placeholder="مثلاً ۱۵" style="width:100%;">
+        </label>
+        <label>شروع تخفیف
+          <input id="discount-start" type="datetime-local" style="width:100%;">
+        </label>
+        <label>پایان تخفیف
+          <input id="discount-end" type="datetime-local" style="width:100%;">
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" onclick="saveCategoryDiscount()">ذخیره تخفیف این دسته</button>
+        <button type="button" onclick="clearCategoryDiscount()">حذف تخفیف این دسته</button>
+      </div>
+      <small id="discount-status" style="display:block;margin-top:8px;color:#59666b;">
+        تخفیف فقط در بازه زمانی تعیین‌شده فعال است؛ پس از پایان بازه قیمت اصلی خودکار نمایش داده می‌شود.
+        قیمت نهایی پس از تخفیف، رو به پایین به مضرب ۵٬۰۰۰ تومان گرد می‌شود.
+      </small>
+    </div>
+
   </div>
 
   <div class="section" id="inventory">
@@ -491,6 +527,8 @@
     const stockRef = ref(db, 'stock');
     const costsRef = ref(db, 'costs');
     const loungeContentRef = ref(db, 'loungeContent');
+    const menuDiscountsRef = ref(db, 'menuDiscounts');
+    let menuDiscounts = {}; 
 
     // فهرست نهایی منوی تأییدشده؛ قیمت‌ها به تومان
     const finalMenuItems = [
@@ -1437,6 +1475,105 @@
       button.parentElement.remove();
     };
 
+
+    const discountCategoryNames = {
+      hot_coffee: 'قهوه‌های گرم', iced_coffee: 'قهوه‌های سرد',
+      hot_drink: 'نوشیدنی‌های گرم', cold_drink: 'نوشیدنی‌های خنک',
+      drinks: 'نوشیدنی', breakfast: 'صبحانه',
+      food: 'غذا و میان‌وعده', cakes: 'کیک و شیرینی'
+    };
+
+    const toLocalDateTimeValue = (timestamp) => {
+      if (!timestamp) return '';
+      const date = new Date(Number(timestamp));
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 16);
+    };
+
+    const getCategoryDiscount = (category, now = Date.now()) => {
+      const rule = menuDiscounts[category];
+      if (!rule || !Number(rule.percent) || !rule.startAt || !rule.endAt) return null;
+      if (now < Number(rule.startAt) || now >= Number(rule.endAt)) return null;
+      return rule;
+    };
+
+    const discountedMenuPrice = (price, category, now = Date.now()) => {
+      const rule = getCategoryDiscount(category, now);
+      if (!rule) return Number(price) || 0;
+      const afterDiscount = (Number(price) || 0) * (1 - Number(rule.percent) / 100);
+      return Math.floor(afterDiscount / 5000) * 5000;
+    };
+
+    onValue(menuDiscountsRef, snap => {
+      menuDiscounts = snap.val() || {};
+      const category = document.getElementById('discount-category')?.value;
+      if (category) loadCategoryDiscountForm(category);
+      if (typeof window.loadMenu === 'function') window.loadMenu();
+    });
+
+    window.loadCategoryDiscountForm = (category) => {
+      const rule = menuDiscounts[category] || {};
+      const percent = document.getElementById('discount-percent');
+      const start = document.getElementById('discount-start');
+      const end = document.getElementById('discount-end');
+      if (percent) percent.value = rule.percent ?? '';
+      if (start) start.value = toLocalDateTimeValue(rule.startAt);
+      if (end) end.value = toLocalDateTimeValue(rule.endAt);
+      const status = document.getElementById('discount-status');
+      if (status) {
+        const active = getCategoryDiscount(category);
+        status.textContent = active
+          ? `تخفیف ${active.percent}٪ برای «${discountCategoryNames[category]}» فعال است و در پایان زمان تعیین‌شده خودکار غیرفعال می‌شود.`
+          : (rule.percent
+              ? `تخفیف ${rule.percent}٪ برای «${discountCategoryNames[category]}» ذخیره شده، اما در حال حاضر خارج از بازه زمانی است.`
+              : 'برای این دسته‌بندی تخفیفی ثبت نشده است. تخفیف فقط در بازه تعیین‌شده فعال خواهد بود؛ پس از پایان، قیمت اصلی نمایش داده می‌شود.');
+      }
+    };
+
+    document.getElementById('discount-category')?.addEventListener('change', (event) => {
+      window.loadCategoryDiscountForm(event.target.value);
+    });
+
+    window.saveCategoryDiscount = async () => {
+      const category = document.getElementById('discount-category').value;
+      const percent = Number(document.getElementById('discount-percent').value);
+      const startValue = document.getElementById('discount-start').value;
+      const endValue = document.getElementById('discount-end').value;
+      if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+        return alert('درصد تخفیف باید بیشتر از صفر و حداکثر ۱۰۰ باشد.');
+      }
+      if (!startValue || !endValue) return alert('زمان شروع و پایان تخفیف را وارد کنید.');
+      const startAt = new Date(startValue).getTime();
+      const endAt = new Date(endValue).getTime();
+      if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) {
+        return alert('زمان پایان باید بعد از زمان شروع باشد.');
+      }
+      try {
+        await set(ref(db, `menuDiscounts/${category}`), {
+          percent, startAt, endAt, updatedAt: Date.now()
+        });
+        alert(`تخفیف ${percent}٪ برای دسته «${discountCategoryNames[category]}» ذخیره شد.`);
+      } catch (error) {
+        console.error('خطا در ذخیره تخفیف دسته:', error);
+        alert('ذخیره تخفیف انجام نشد. دسترسی Firebase را بررسی کنید.');
+      }
+    };
+
+    window.clearCategoryDiscount = async () => {
+      const category = document.getElementById('discount-category').value;
+      if (!confirm(`تخفیف دسته «${discountCategoryNames[category]}» حذف شود؟`)) return;
+      try {
+        await remove(ref(db, `menuDiscounts/${category}`));
+        document.getElementById('discount-percent').value = '';
+        document.getElementById('discount-start').value = '';
+        document.getElementById('discount-end').value = '';
+        alert('تخفیف این دسته حذف شد.');
+      } catch (error) {
+        console.error('خطا در حذف تخفیف دسته:', error);
+        alert('حذف تخفیف انجام نشد.');
+      }
+    };
+
     window.loadMenu = () => {
       onValue(menuRef, snap => {
         const data = snap.val() || {};
@@ -1510,7 +1647,7 @@
                 <img src="${item.img}" class="item-img" />
                 <strong>${item.name}</strong>
                 <div>${item.desc}</div>
-                <div>${item.price.toLocaleString('fa-IR')} تومان</div>
+                <div>${discountedMenuPrice(item.price, item.category).toLocaleString('fa-IR')} تومان${getCategoryDiscount(item.category) ? ` <span style="color:#b45309;font-size:12px;">(${getCategoryDiscount(item.category).percent}٪ تخفیف؛ قیمت اصلی ${Number(item.price).toLocaleString('fa-IR')} تومان)</span>` : ''}</div>
                 <div>دسته‌بندی: ${categoryLabel}</div>
                 <div>وضعیت: ${item.status === 'Archived' ? 'بایگانی‌شده' : (item.status || 'موجود')}</div>
                 <div class="item-actions">
