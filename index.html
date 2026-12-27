@@ -131,6 +131,10 @@
       font-size: 12px;
     }
 
+    .price-old { color:#777; text-decoration:line-through; font-size:10px; margin-left:5px; font-weight:normal; }
+    .price-discount { color:#b3261e; font-weight:800; }
+    .discount-tag { display:inline-block; margin-right:5px; padding:1px 5px; border-radius:8px; background:#b3261e; color:#fff; font-size:9px; }
+
     @media (max-width: 340px) {
       .menu {
         grid-template-columns: 1fr;
@@ -380,7 +384,6 @@
   </section>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { getDatabase, ref, onValue, push, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -394,13 +397,12 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    await signInAnonymously(auth);
     const db = getDatabase(app);
     const itemsRef = ref(db, 'menuItems');
+    const discountsRef = ref(db, 'menuDiscounts');
     const pendingOrdersRef = ref(db, 'pendingOrders');
 
-    let items = {}, cart = {}, currentCategory = 'all';
+    let items = {}, discounts = {}, cart = {}, currentCategory = 'all';
 
     const menuDiv = document.getElementById("menu");
     const cartBtn = document.getElementById("cartBtn");
@@ -408,6 +410,27 @@
     const totalPriceSpan = document.getElementById("totalPrice");
     const cartItemsDiv = document.getElementById("cartItems");
     const notificationDiv = document.getElementById("notification");
+
+    // تخفیف فقط در بازه زمانی تعریف‌شده در پنل مدیریت اعمال می‌شود.
+    function getActiveDiscount(category, now = Date.now()) {
+      const d = discounts?.[category];
+      if (!d) return null;
+      const percent = Number(d.percent);
+      const startAt = Number(d.startAt);
+      const endAt = Number(d.endAt);
+      if (!Number.isFinite(percent) || percent <= 0 || percent > 100 ||
+          !Number.isFinite(startAt) || !Number.isFinite(endAt) ||
+          now < startAt || now >= endAt) return null;
+      return { percent, startAt, endAt };
+    }
+
+    function getItemPrice(item, now = Date.now()) {
+      const originalPrice = Number(item?.price) || 0;
+      const discount = getActiveDiscount(item?.category, now);
+      if (!discount) return { price: originalPrice, originalPrice, percent: 0 };
+      const price = Math.floor((originalPrice * (1 - discount.percent / 100)) / 5000) * 5000;
+      return { price: Math.max(0, price), originalPrice, percent: discount.percent };
+    }
 
     function showNotification(message) {
       notificationDiv.textContent = message;
@@ -519,7 +542,7 @@
             <img class="item-icon" src="${MENU_ICONS[getMenuIconIndex(item)] || MENU_ICONS[0]}" alt="" loading="lazy" decoding="async">
             <div class="name">${item.name}</div>
             <div class="desc">${item.desc}</div>
-            <div class="price">${item.price.toLocaleString()} تومان</div>
+            <div class="price">${(() => { const p = getItemPrice(item); return p.percent > 0 ? `<span class=\"price-old\">${p.originalPrice.toLocaleString()} تومان</span><span class=\"price-discount\">${p.price.toLocaleString()} تومان</span><span class=\"discount-tag\">${p.percent}% تخفیف</span>` : `${p.price.toLocaleString()} تومان`; })()}</div>
             <div class="quantity" style="display:${qty > 0 ? 'flex' : 'none'}">
               <button onclick="updateQuantity('${key}', -1);event.stopPropagation();">-</button>
               <span>${qty}</span>
@@ -588,7 +611,7 @@
 
     function updateTotal() {
       let total = 0;
-      Object.values(cart).forEach(i => total += i.qty * i.price);
+      Object.values(cart).forEach(i => total += i.qty * getItemPrice(i).price);
       totalPriceSpan.textContent = total.toLocaleString();
       const hasItems = Object.keys(cart).length > 0;
       cartBtn.textContent = `🛒 ${Object.keys(cart).length || ''}`;
@@ -610,17 +633,24 @@
       const now = new Date();
       const time = now.toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" });
       const date = now.toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" });
+      // قیمت در لحظه ثبت سفارش دوباره محاسبه و در خود سفارش ذخیره می‌شود؛
+      // بنابراین تغییر تخفیف‌های آینده، سوابق سفارش قبلی را تغییر نمی‌دهد.
+      const orderItems = Object.fromEntries(Object.entries(cart).map(([key, i]) => {
+        const pricing = getItemPrice(items[key] || i, now.getTime());
+        return [key, { ...i, price: pricing.price, originalPrice: pricing.originalPrice, discountPercent: pricing.percent }];
+      }));
       let total = 0;
-      Object.values(cart).forEach(i => total += i.qty * i.price);
+      Object.values(orderItems).forEach(i => total += i.qty * i.price);
       let receipt = `🧾 سفارش مشتری کافه تراس\n----------------------\nتاریخ: ${date}    ساعت: ${time}\n`;
-      Object.values(cart).forEach(i => {
-        receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString("fa-IR")} تومان\n`;
+      Object.values(orderItems).forEach(i => {
+        const discountText = i.discountPercent > 0 ? ` (قیمت اصلی ${i.originalPrice.toLocaleString("fa-IR")}، تخفیف ${i.discountPercent}٪)` : '';
+        receipt += `${i.qty}× ${i.name} - ${(i.qty * i.price).toLocaleString("fa-IR")} تومان${discountText}\n`;
       });
       if (customerNote) receipt += `یادداشت: ${customerNote}\n`;
       receipt += `----------------------\nمجموع: ${total.toLocaleString("fa-IR")} تومان`;
 
       push(pendingOrdersRef, {
-        date, time, receipt, items: cart, customerNote, status: "pending"
+        date, time, receipt, items: orderItems, customerNote, status: "pending"
       })
         .then(() => {
           showNotification("سفارش با موفقیت ثبت شد!");
@@ -637,6 +667,17 @@
         });
     };
 
+    window.confirmOrder = (key) => {
+      update(ref(db, `pendingOrders/${key}`), { status: "confirmed" })
+        .then(() => {
+          showNotification("سفارش با موفقیت تأیید شد!");
+        })
+        .catch((error) => {
+          console.error("خطا در تأیید سفارش:", error.message);
+          alert("خطا در تأیید سفارش! برای جزئیات، کنسول را بررسی کنید.");
+        });
+    };
+
     onValue(itemsRef, snapshot => {
       items = snapshot.val() || {};
       renderMenu();
@@ -644,6 +685,18 @@
       updateTotal();
       if (!Object.keys(cart).length) cartDiv.classList.remove('active');
     });
+
+    onValue(discountsRef, snapshot => {
+      discounts = snapshot.val() || {};
+      renderMenu();
+      updateTotal();
+    });
+
+    // اگر صفحه مشتری باز بماند، شروع یا پایان بازه تخفیف هم در قیمت‌ها اعمال شود.
+    setInterval(() => {
+      renderMenu();
+      updateTotal();
+    }, 15000);
 
     // جابجایی سبد خرید با کشیدن هدر
     (function enableCartDrag() {
