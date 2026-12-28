@@ -241,6 +241,7 @@
       <button class="tab-button" onclick="showTab('costs')">مدیریت هزینه‌ها</button>
       <button class="tab-button" onclick="showTab('stock')">مدیریت مواد اولیه</button>
       <button class="tab-button" onclick="showTab('lounge')">مدیریت Terras Lounge</button>
+      <button class="tab-button" onclick="showTab('customers')">باشگاه مشتریان</button>
     </div>
   </header>
 
@@ -337,6 +338,30 @@
       <a href="lounge.html" target="_blank" rel="noopener"><button type="button">مشاهده Lounge</button></a>
     </div>
     <p id="loungeAdminStatus" role="status" style="font-size:12px"></p>
+  </div>
+
+
+  <div class="section" id="customers">
+    <h3><span class="header-box">مدیریت باشگاه مشتریان</span></h3>
+    <h4>درخواست‌های عضویت</h4><div id="customerApplicationsList">در حال بارگذاری…</div>
+    <h4 style="margin-top:22px">اعضای باشگاه</h4>
+    <label>انتخاب مشتری برای ثبت خرید حضوری
+      <select id="clubPurchaseCustomer" style="min-width:240px"><option value="">انتخاب عضو</option></select>
+    </label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <input id="clubPurchaseAmount" type="number" min="0" placeholder="مبلغ خرید (تومان)">
+      <input id="clubPurchasePoints" type="number" min="0" placeholder="امتیاز اعطایی">
+      <button type="button" onclick="recordClubPurchase()">ثبت خرید حضوری</button>
+    </div>
+    <div id="clubCustomersList">در حال بارگذاری…</div>
+    <h4 style="margin-top:22px">اصلاح امتیاز و اعتبار</h4>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <input id="clubAdjustPoints" type="number" step="1" placeholder="تغییر امتیاز؛ مثبت یا منفی">
+      <input id="clubAdjustCredit" type="number" step="1000" placeholder="تغییر اعتبار؛ تومان، مثبت یا منفی">
+      <input id="clubAdjustNote" type="text" maxlength="120" placeholder="علت اصلاح حساب">
+      <button type="button" onclick="adjustClubBalance()">ثبت اصلاح حساب</button>
+    </div>
+    <p id="clubAdminStatus" role="status" style="font-size:12px"></p>
   </div>
 
   <div id="add-item-modal" class="modal" style="display:none;">
@@ -527,6 +552,9 @@
     const stockRef = ref(db, 'stock');
     const costsRef = ref(db, 'costs');
     const loungeContentRef = ref(db, 'loungeContent');
+    const customerApplicationsRef = ref(db, 'customerApplications');
+    const customerApplicationIndexRef = ref(db, 'customerApplicationIndex');
+    const customerDirectoryRef = ref(db, 'customerDirectory');
     const menuDiscountsRef = ref(db, 'menuDiscounts');
     let menuDiscounts = {}; 
 
@@ -2002,12 +2030,40 @@
       }
     };
 
+
+    const clubText = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const clubMoney = value => (Number(value)||0).toLocaleString('fa-IR') + ' تومان';
+    function loadClubApplications(){
+      onValue(customerApplicationIndexRef, snap => {
+        const data=snap.val()||{}, host=document.getElementById('customerApplicationsList');host.innerHTML='';
+        const pending=Object.entries(data).filter(([,x])=>x&&x.status==='pending');
+        if(!pending.length){host.textContent='درخواست در انتظار بررسی وجود ندارد.';return;}
+        pending.forEach(([uid,x])=>{const card=document.createElement('div');card.className='inventory-card';card.innerHTML=`<strong>${clubText(x.firstName)} ${clubText(x.lastName)}</strong><div>موبایل: ${clubText(x.phone)}</div><div>تاریخ درخواست: ${x.createdAt?new Date(x.createdAt).toLocaleString('fa-IR'):''}</div><div class="item-actions"><button type="button" data-approve="${clubText(uid)}">تأیید عضویت</button><button type="button" data-reject="${clubText(uid)}">رد درخواست</button></div>`;host.appendChild(card);});
+        host.querySelectorAll('[data-approve]').forEach(b=>b.addEventListener('click',()=>approveClubMember(b.dataset.approve)));
+        host.querySelectorAll('[data-reject]').forEach(b=>b.addEventListener('click',()=>rejectClubMember(b.dataset.reject)));
+      });
+    }
+    async function approveClubMember(uid){
+      try{const snap=await new Promise((resolve,reject)=>onValue(ref(db,'customerApplications/'+uid),s=>resolve(s),{onlyOnce:true}));const x=snap.val();if(!x||x.status!=='pending')throw new Error('درخواست معتبر نیست.');
+        const account={firstName:x.firstName,lastName:x.lastName,phone:x.phone,status:'active',points:0,credit:0,tier:'عضو',joinedAt:Date.now()};await Promise.all([update(ref(db,'customerApplications/'+uid),{status:'approved',reviewedAt:Date.now()}),update(ref(db,'customerApplicationIndex/'+uid),{status:'approved',reviewedAt:Date.now()}),set(ref(db,'customerAccounts/'+uid),account),set(ref(db,'customerDirectory/'+uid),account)]);
+        document.getElementById('clubAdminStatus').textContent='عضویت تأیید شد.';
+      }catch(e){document.getElementById('clubAdminStatus').textContent='تأیید انجام نشد: '+e.message;}
+    }
+    async function rejectClubMember(uid){try{await Promise.all([update(ref(db,'customerApplications/'+uid),{status:'rejected',reviewedAt:Date.now()}),update(ref(db,'customerApplicationIndex/'+uid),{status:'rejected',reviewedAt:Date.now()})]);document.getElementById('clubAdminStatus').textContent='درخواست رد شد.';}catch(e){document.getElementById('clubAdminStatus').textContent='رد درخواست انجام نشد: '+e.message;}}
+    function loadClubAccounts(){onValue(customerDirectoryRef,snap=>{const data=snap.val()||{},host=document.getElementById('clubCustomersList'),select=document.getElementById('clubPurchaseCustomer');host.innerHTML='';select.innerHTML='<option value="">انتخاب عضو</option>';Object.entries(data).filter(([,x])=>x&&x.status==='active').forEach(([uid,x])=>{const opt=document.createElement('option');opt.value=uid;opt.textContent=(x.firstName||'')+' '+(x.lastName||'')+' — '+(x.phone||'');select.appendChild(opt);const card=document.createElement('div');card.className='inventory-card';card.innerHTML=`<strong>${clubText(x.firstName)} ${clubText(x.lastName)}</strong><div>موبایل: ${clubText(x.phone)}</div><div>امتیاز: ${(Number(x.points)||0).toLocaleString('fa-IR')} · اعتبار: ${clubMoney(x.credit)} · سطح: ${clubText(x.tier||'عضو')}</div>`;host.appendChild(card);});if(!host.children.length)host.textContent='هنوز عضو فعالی ثبت نشده است.';});}
+    window.recordClubPurchase=async()=>{const uid=document.getElementById('clubPurchaseCustomer').value,amount=Number(document.getElementById('clubPurchaseAmount').value),points=Number(document.getElementById('clubPurchasePoints').value||0);if(!uid||!Number.isFinite(amount)||amount<=0||!Number.isInteger(points)||points<0)return alert('مشتری، مبلغ خرید و امتیاز معتبر را وارد کنید.');try{const accountSnap=await new Promise((resolve,reject)=>onValue(ref(db,'customerAccounts/'+uid),s=>resolve(s),{onlyOnce:true}));const account=accountSnap.val();if(!account||account.status!=='active')throw new Error('حساب مشتری فعال نیست.');const now=Date.now(),date=new Date(now).toLocaleDateString('fa-IR');const ledgerRef=push(ref(db,'customerLedger/'+uid));const orderRef=push(ref(db,'customerOrders/'+uid));const newPoints=(Number(account.points)||0)+points;await Promise.all([set(ledgerRef,{type:'in_person_purchase',title:'خرید حضوری',amount,pointsDelta:points,creditDelta:0,date,createdAt:now}),set(orderRef,{source:'in_person',total:amount,date,createdAt:now,receipt:'خرید حضوری ثبت‌شده توسط پرسنل'}),update(ref(db,'customerAccounts/'+uid),{points:newPoints,lastPurchaseAt:now}),update(ref(db,'customerDirectory/'+uid),{points:newPoints,lastPurchaseAt:now})]);document.getElementById('clubPurchaseAmount').value='';document.getElementById('clubPurchasePoints').value='';document.getElementById('clubAdminStatus').textContent='خرید حضوری و امتیاز با موفقیت ثبت شد.';}catch(e){document.getElementById('clubAdminStatus').textContent='ثبت خرید انجام نشد: '+e.message;}};
+
+    window.adjustClubBalance=async()=>{const uid=document.getElementById('clubPurchaseCustomer').value,pointsDelta=Number(document.getElementById('clubAdjustPoints').value||0),creditDelta=Number(document.getElementById('clubAdjustCredit').value||0),note=document.getElementById('clubAdjustNote').value.trim();if(!uid||!Number.isInteger(pointsDelta)||!Number.isFinite(creditDelta)||(!pointsDelta&&!creditDelta)||!note)return alert('عضو، حداقل یک تغییر و علت اصلاح را وارد کنید.');try{const snap=await new Promise(resolve=>onValue(ref(db,'customerAccounts/'+uid),resolve,{onlyOnce:true}));const account=snap.val();if(!account||account.status!=='active')throw new Error('حساب فعال پیدا نشد.');const newPoints=(Number(account.points)||0)+pointsDelta,newCredit=(Number(account.credit)||0)+creditDelta;if(newPoints<0||newCredit<0)throw new Error('امتیاز و اعتبار نمی‌توانند منفی شوند.');const now=Date.now(),entry=push(ref(db,'customerLedger/'+uid));await Promise.all([set(entry,{type:'manual_adjustment',title:note,pointsDelta,creditDelta,date:new Date(now).toLocaleDateString('fa-IR'),createdAt:now}),update(ref(db,'customerAccounts/'+uid),{points:newPoints,credit:newCredit}),update(ref(db,'customerDirectory/'+uid),{points:newPoints,credit:newCredit})]);document.getElementById('clubAdjustPoints').value='';document.getElementById('clubAdjustCredit').value='';document.getElementById('clubAdjustNote').value='';document.getElementById('clubAdminStatus').textContent='اصلاح حساب ثبت شد.';}catch(e){document.getElementById('clubAdminStatus').textContent='اصلاح حساب انجام نشد: '+e.message;}};
+
+
     window.onload = () => {
       loadStockIngredients();
       loadMenu();
       populateCostDropdown();
       loadStockItems();
       loadLoungeContent();
+      loadClubApplications();
+      loadClubAccounts();
     };
   </script>
 </body>

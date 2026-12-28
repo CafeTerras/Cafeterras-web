@@ -1,5 +1,9 @@
 {
   "rules": {
+    "menuDiscounts": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    },
     "menuItems": {
       ".read": true,
       ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
@@ -25,6 +29,45 @@
       ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
     },
     "costs": {
+      ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    },
+    "loungeContent": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+    },
+    "customerApplications": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22')",
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22')",
+        ".validate": "newData.hasChildren(['firstName','lastName','phone','status','createdAt']) && newData.child('firstName').isString() && newData.child('lastName').isString() && newData.child('phone').isString() && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'approved' || newData.child('status').val() === 'rejected')"
+      }
+    },
+    "customerAccounts": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22')",
+        ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+      }
+    },
+    "customerLedger": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22')",
+        ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+      }
+    },
+    "customerOrders": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22')",
+        ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
+      }
+    },
+    "customerApplicationIndex": {
+      ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22')"
+      }
+    },
+    "customerDirectory": {
       ".read": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'",
       ".write": "auth != null && auth.uid === 'klt8QejsIzb4qtDUeQkbhln7yq22'"
     }
