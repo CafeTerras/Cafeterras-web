@@ -1099,11 +1099,17 @@
 
     let stockIngredients = {};
 
+    let clubListenersStarted = false;
     window.showTab = (tabId) => {
       document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
       document.querySelectorAll('.tab-button').forEach(button => button.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
       document.querySelector(`.tab-button[onclick="showTab('${tabId}')"]`).classList.add('active');
+      if (tabId === 'customers' && !clubListenersStarted) {
+        clubListenersStarted = true;
+        if (typeof window.loadClubApplications === 'function') window.loadClubApplications();
+        if (typeof window.loadClubAccounts === 'function') window.loadClubAccounts();
+      }
     };
 
     window.openModal = (modalId) => {
@@ -2033,8 +2039,10 @@
 
     const clubText = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const clubMoney = value => (Number(value)||0).toLocaleString('fa-IR') + ' تومان';
-    function loadClubApplications(){
+    window.loadClubApplications = function loadClubApplications(){
       const host = document.getElementById('customerApplicationsList');
+      if (!host) return;
+      host.textContent = 'در حال بارگذاری…';
       onValue(customerApplicationIndexRef, snap => {
         const data = snap.val() || {};
         host.innerHTML = '';
@@ -2053,8 +2061,9 @@
         host.querySelectorAll('[data-reject]').forEach(b => b.addEventListener('click', () => rejectClubMember(b.dataset.reject)));
       }, err => {
         host.textContent = 'خطا در بارگذاری درخواست‌ها: ' + (err && err.message ? err.message : String(err));
+        console.error('customerApplicationIndex', err);
       });
-    }
+    };
     async function approveClubMember(uid){
       try {
         const snap = await get(ref(db, 'customerApplications/' + uid));
@@ -2083,9 +2092,11 @@
         document.getElementById('clubAdminStatus').textContent = 'رد درخواست انجام نشد: ' + e.message;
       }
     }
-    function loadClubAccounts(){
+    window.loadClubAccounts = function loadClubAccounts(){
       const host = document.getElementById('clubCustomersList');
       const select = document.getElementById('clubPurchaseCustomer');
+      if (!host || !select) return;
+      host.textContent = 'در حال بارگذاری…';
       onValue(customerDirectoryRef, snap => {
         const data = snap.val() || {};
         host.innerHTML = '';
@@ -2103,22 +2114,23 @@
         if (!host.children.length) host.textContent = 'هنوز عضو فعالی ثبت نشده است.';
       }, err => {
         host.textContent = 'خطا در بارگذاری اعضا: ' + (err && err.message ? err.message : String(err));
+        console.error('customerDirectory', err);
       });
-    }
+    };
     window.recordClubPurchase=async()=>{const uid=document.getElementById('clubPurchaseCustomer').value,amount=Number(document.getElementById('clubPurchaseAmount').value),points=Number(document.getElementById('clubPurchasePoints').value||0);if(!uid||!Number.isFinite(amount)||amount<=0||!Number.isInteger(points)||points<0)return alert('مشتری، مبلغ خرید و امتیاز معتبر را وارد کنید.');try{const accountSnap=await get(ref(db,'customerAccounts/'+uid));const account=accountSnap.val();if(!account||account.status!=='active')throw new Error('حساب مشتری فعال نیست.');const now=Date.now(),date=new Date(now).toLocaleDateString('fa-IR');const ledgerRef=push(ref(db,'customerLedger/'+uid));const orderRef=push(ref(db,'customerOrders/'+uid));const newPoints=(Number(account.points)||0)+points;await Promise.all([set(ledgerRef,{type:'in_person_purchase',title:'خرید حضوری',amount,pointsDelta:points,creditDelta:0,date,createdAt:now}),set(orderRef,{source:'in_person',total:amount,date,createdAt:now,receipt:'خرید حضوری ثبت‌شده توسط پرسنل'}),update(ref(db,'customerAccounts/'+uid),{points:newPoints,lastPurchaseAt:now}),update(ref(db,'customerDirectory/'+uid),{points:newPoints,lastPurchaseAt:now})]);document.getElementById('clubPurchaseAmount').value='';document.getElementById('clubPurchasePoints').value='';document.getElementById('clubAdminStatus').textContent='خرید حضوری و امتیاز با موفقیت ثبت شد.';}catch(e){document.getElementById('clubAdminStatus').textContent='ثبت خرید انجام نشد: '+e.message;}};
 
     window.adjustClubBalance=async()=>{const uid=document.getElementById('clubPurchaseCustomer').value,pointsDelta=Number(document.getElementById('clubAdjustPoints').value||0),creditDelta=Number(document.getElementById('clubAdjustCredit').value||0),note=document.getElementById('clubAdjustNote').value.trim();if(!uid||!Number.isInteger(pointsDelta)||!Number.isFinite(creditDelta)||(!pointsDelta&&!creditDelta)||!note)return alert('عضو، حداقل یک تغییر و علت اصلاح را وارد کنید.');try{const snap=await get(ref(db,'customerAccounts/'+uid));const account=snap.val();if(!account||account.status!=='active')throw new Error('حساب فعال پیدا نشد.');const newPoints=(Number(account.points)||0)+pointsDelta,newCredit=(Number(account.credit)||0)+creditDelta;if(newPoints<0||newCredit<0)throw new Error('امتیاز و اعتبار نمی‌توانند منفی شوند.');const now=Date.now(),entry=push(ref(db,'customerLedger/'+uid));await Promise.all([set(entry,{type:'manual_adjustment',title:note,pointsDelta,creditDelta,date:new Date(now).toLocaleDateString('fa-IR'),createdAt:now}),update(ref(db,'customerAccounts/'+uid),{points:newPoints,credit:newCredit}),update(ref(db,'customerDirectory/'+uid),{points:newPoints,credit:newCredit})]);document.getElementById('clubAdjustPoints').value='';document.getElementById('clubAdjustCredit').value='';document.getElementById('clubAdjustNote').value='';document.getElementById('clubAdminStatus').textContent='اصلاح حساب ثبت شد.';}catch(e){document.getElementById('clubAdminStatus').textContent='اصلاح حساب انجام نشد: '+e.message;}};
 
-    // اسکریپت ماژول با await لاگین اجرا می‌شود؛ window.onload اغلب از قبل تمام شده و
-    // loadClubApplications / loadClubAccounts صدا زده نمی‌شدند. فراخوانی مستقیم پس از آماده‌بودن DOM.
+    // اسکریپت type=module همیشه strict است؛ توابع روی window باید با window. صدا زده شوند
+    // تا ReferenceError ندهد و loadClubApplications / loadClubAccounts حتماً اجرا شوند.
     function initAdminLoads() {
-      loadStockIngredients();
-      loadMenu();
-      populateCostDropdown();
-      loadStockItems();
-      loadLoungeContent();
-      loadClubApplications();
-      loadClubAccounts();
+      try { if (typeof window.loadStockIngredients === 'function') window.loadStockIngredients(); } catch (e) { console.error(e); }
+      try { if (typeof window.loadMenu === 'function') window.loadMenu(); } catch (e) { console.error(e); }
+      try { if (typeof window.populateCostDropdown === 'function') window.populateCostDropdown(); } catch (e) { console.error(e); }
+      try { if (typeof window.loadStockItems === 'function') window.loadStockItems(); } catch (e) { console.error(e); }
+      try { if (typeof window.loadLoungeContent === 'function') window.loadLoungeContent(); } catch (e) { console.error(e); }
+      try { clubListenersStarted = true; window.loadClubApplications(); } catch (e) { console.error(e); const h=document.getElementById('customerApplicationsList'); if(h) h.textContent = 'خطا در بارگذاری: ' + e.message; }
+      try { window.loadClubAccounts(); } catch (e) { console.error(e); const h=document.getElementById('clubCustomersList'); if(h) h.textContent = 'خطا در بارگذاری: ' + e.message; }
     }
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
       initAdminLoads();
